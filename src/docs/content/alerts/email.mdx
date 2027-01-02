@@ -80,9 +80,11 @@ You can often tell what broke without opening Vittas.
 
 | Alert | What is in the email |
 | --- | --- |
-| Response time, failure rate | A chart with the part above the limit, how many requests were affected, the worst routes, deploys shortly before, and the errors behind the failures |
-| One new error | The message, route, service, version and environment, the lines of your own code, and the deploy it is blamed on |
-| Several new errors | The first five, and how many more there are |
+| Response time | A chart with the part above the limit, how many requests took too long, the worst routes, and deploys shortly before |
+| Failure rate | The same for the requests that failed, and the three errors behind most of them |
+| One new error | The message, route, service, version and environment, how often it happened, the lines of your own code, and the deploy that probably caused it |
+| One new issue of another kind | The route, service and environment, the numbers before and after, and the deploy that probably caused it |
+| Several new issues | The first five, and how many more there are |
 | Uptime | Since when, how many of the latest checks failed, and deploys shortly before |
 | Back to normal | The same, with how long it lasted |
 

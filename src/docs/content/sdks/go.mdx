@@ -206,7 +206,7 @@ schedule.AddFunc("0 * * * *", func() {
 })
 ```
 
-Use `RunJob` for the messages of a queue or a WebSocket too. [Services and background jobs](/docs/sdks/services-and-jobs) shows how a job continues the trace of the request that asked for it, and how to start the SDK in a worker without a web server.
+Use `RunJob` for the messages of a queue or a WebSocket too. Otherwise all messages of a WebSocket are in the trace of the request that opened it. [Services and background jobs](/docs/sdks/services-and-jobs) shows how a job continues the trace of the request that asked for it, and how to start the SDK in a worker without a web server.
 
 ## When your app stops
 
@@ -221,8 +221,10 @@ func main() {
 
 `Flush` takes 2 seconds at most, and says in your terminal how much did not arrive in that time. The SDK leaves signals such as `SIGTERM` to your app, because Go has no way to add to what your app does with them.
 
+`log.Fatal`, and lines at the level `fatal` of zap, zerolog and logrus with `vittas.LogWriter`, are sent before the process ends. Nothing runs when your app calls `os.Exit` itself, so call `vittas.Flush()` before that.
+
 <Note>
-  Go runs nothing after a panic that no code catches. The SDK keeps what Go prints in a file and sends it when your app starts again, so this needs a disk that is still there after a restart. A panic inside `vittas.Go` and `vittas.RunJob` is sent before the process ends. Go has only one place for such a file. When your app calls `debug.SetCrashOutput` as well, the later call wins and the other one gets nothing.
+  Go runs nothing after a panic that no code catches. The SDK keeps what Go prints in a file and sends it when your app starts again, so this needs a disk that is still there after a restart. Kubernetes gives a container that starts again a new disk, so mount an `emptyDir` at `/tmp` there. A panic inside `vittas.Go` and `vittas.RunJob` is sent before the process ends. Go has only one place for such a file. When your app calls `debug.SetCrashOutput` as well, the later call wins and the other one gets nothing.
 </Note>
 
 ## With your own OpenTelemetry

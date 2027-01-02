@@ -23,6 +23,14 @@ docker compose up -d
   An update can't be undone, because it upgrades the databases. [Export everything](/docs/self-hosting/export-and-import) first if you may want to go back.
 </Warning>
 
+### From before 0.18.0
+
+- **A reverse proxy has to send the address of the caller** at the end of `X-Forwarded-For`. Caddy and Traefik do this by themselves. Vittas limits how often one address can try to sign in, so see [what your proxy has to do](/docs/self-hosting/https#with-the-proxy-you-already-have).
+- **Rules for new errors tell about new issues of the kind Error.** They tell about each issue once, and no longer when it stops. See [how new issues are told](/docs/alerts/rules#how-new-issues-are-told).
+- **If a program of yours reads the webhook**, what a rule watches moved from `rule` to `rule.condition`, and there is a new `event` named `newIssues`. See [what a webhook holds](/docs/reference/webhooks#new-issues).
+- **Known errors of apps in Go and Python open again, once,** when you update their SDK to 0.14.0, because it names functions better.
+- **`INGEST_MEMORY_MB` has to be at least 32**, if you set it.
+
 ### From before 0.15.0
 
 Since 0.15.0, every [environment](/docs/manage/environments) has issues of its own. This has two effects, once:
@@ -69,15 +77,32 @@ There are two ways. Both work while Vittas runs.
 
 |  | [Export](/docs/self-hosting/export-and-import) | Backup with a script |
 | --- | --- | --- |
-| How | A button in the web app | Two commands, which can run every night |
+| How | A button in the web app | A script, which can run every night |
 | Traces, logs and metrics | Included | Left out |
 | Good for | Before an update, or for moving to another machine | Being able to go back to last night |
 
-For the script, run these. On Windows, use Git Bash or WSL, because PowerShell can damage the files.
+Save this script as `backup.sh` next to `docker-compose.yml`. On Windows, use WSL.
 
-```sh
-docker compose exec -T postgres pg_dump -U vittas vittas > vittas.sql
-docker compose exec -T web sh -c 'echo "${VITTAS_SECRET:-$(cat /data/secret)}"' > vittas.secret
+```sh backup.sh
+#!/bin/sh
+# It ends at the first command that fails, and the last good backup stays as it was
+set -eu
+umask 077
+cd "$(dirname "$0")"
+
+docker compose exec -T postgres pg_dump -U vittas vittas > vittas.sql.new
+tail -n 5 vittas.sql.new | grep -q 'PostgreSQL database dump complete'
+docker compose exec -T web sh -c 'echo "${VITTAS_SECRET:-$(cat /data/secret)}"' > vittas.secret.new
+grep -qE '.{32}' vittas.secret.new
+
+mv vittas.sql.new vittas.sql
+mv vittas.secret.new vittas.secret
+```
+
+To run it every night at 3:30, add this line with `crontab -e`. Use the path of your own folder.
+
+```text
+30 3 * * * sh /home/you/vittas/backup.sh
 ```
 
 | File | What is in it |
@@ -85,27 +110,40 @@ docker compose exec -T web sh -c 'echo "${VITTAS_SECRET:-$(cat /data/secret)}"' 
 | `vittas.sql` | Your accounts, projects, issues, alert rules and settings |
 | `vittas.secret` | The key that unlocks the passwords and API keys inside `vittas.sql` |
 
-Keep both files together, and keep them private. Without the secret, everyone signs in again, and email and AI have to be set up again.
+- **Copy both files to another machine**, together with your `.env` and `docker-compose.override.yml` if you have them. Keep them private, because whoever has both files can read every setting, password and API key in them.
+- **Look at the dates of the two files now and then.** When a backup fails, the files of the last good night stay.
+- Without the secret, everyone signs in again, and email and AI have to be set up again.
 
-Traces, logs and metrics are not in this backup, because they expire anyway. After a restore, old issues open without their traces, and the usage pages start to count again.
+Traces, logs and metrics are not in this backup, because they expire anyway.
 
 ## Restore
 
 This is for the two files of the script. An export goes in [through the web app](/docs/self-hosting/export-and-import#import) instead.
 
-Put both files in an empty folder on the new machine, and run this there:
+<Warning>
+  This replaces every account, project and setting of a Vittas that is already on the machine.
+</Warning>
+
+Put both files in a folder on the new machine, with the `docker-compose.yml` of [the same release or a newer one](https://github.com/khonlabs/vittas-poc/releases), and run this there:
 
 ```sh
-curl -fLO https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml
-echo "VITTAS_SECRET='$(cat vittas.secret)'" >> .env
-docker compose up -d --wait postgres
-docker compose exec -T postgres psql -q -U vittas vittas < vittas.sql
+tail -n 5 vittas.sql | grep -q 'PostgreSQL database dump complete' &&
+docker compose down &&
+docker compose up -d --wait postgres &&
+docker compose exec -T postgres dropdb -U vittas --if-exists restored &&
+docker compose exec -T postgres createdb -U vittas restored &&
+docker compose exec -T postgres psql -q -U vittas -v ON_ERROR_STOP=1 restored < vittas.sql > /dev/null &&
+docker compose exec -T postgres dropdb -U vittas vittas &&
+docker compose exec -T postgres psql -q -U vittas postgres -c 'ALTER DATABASE restored RENAME TO vittas' &&
+printf "\nVITTAS_SECRET='%s'\n" "$(cat vittas.secret)" >> .env &&
 docker compose up -d
 ```
 
-PostgreSQL starts alone on purpose. If everything started at once, Vittas would create empty tables first and the restore would fail.
+If one of the commands fails, the rest don't run, and `docker compose up -d` starts what was there before.
 
-If you use your own domain, copy your `.env` and `docker-compose.override.yml` as well, and point the domains at the new machine.
+On a new machine, old issues open without their traces, and the usage pages start to count again. On the same machine, all traces, logs and metrics are still there.
+
+If you use your own domain, copy your `.env` and `docker-compose.override.yml` into the folder before you start, and point the domains at the new machine.
 
 ## Reset a forgotten password
 

@@ -165,13 +165,19 @@ await Vittas.Job("nightly report", () => SendReportAsync());
 
 An error inside it is recorded and then goes on as before.
 
+### Work that a request leaves behind
+
+An email that is sent after the answer belongs to its request, and shows in the same trace. That holds for work that starts within 5 seconds after the request has ended. Inside a step that is still going on, such as a report, it holds for 10 minutes.
+
+What starts later belongs to no request, because nobody can tell it from a timer that runs for as long as your app does. Make longer work a job.
+
 <Tip>
   Use one name for each kind of job, such as `receipts`. An ID in the name would make every run a job of its own, and you could not compare them.
 </Tip>
 
 ### WebSocket messages
 
-A WebSocket stays open long after its request, so each message is a job. Elysia, NestJS, FastAPI, Channels, Flask-Sock, Flask-SocketIO, Spring Boot and SignalR do this by themselves. Laravel sends them through Reverb, a server of its own, so they don't show up. In the others, wrap the function that handles a message:
+The request that opens a WebSocket [lasts as long as the connection](/docs/observe/requests#answers-that-stay-open), which can be hours. So each message is a job. Elysia, NestJS, FastAPI, Channels, Flask-Sock, Flask-SocketIO, Spring Boot and SignalR do this by themselves. Laravel sends them through Reverb, a server of its own, so they don't show up. In the others, wrap the function that handles a message:
 
 <Tabs>
 
@@ -366,4 +372,4 @@ defer vittas.Flush() // at the start of main
 
 `sys.exit()` in Python ends the process by itself, so it needs no `flush()`.
 
-In TypeScript, after an error or `process.exit(1)`, the SDK sends the last steps and logs without your help, because they usually say why it ended.
+In TypeScript, after an error or `process.exit(1)`, the SDK sends the last steps and logs without your help, because they usually say why it ended. In Go it does so for `log.Fatal`, but nothing runs when your app calls `os.Exit` itself, so call `vittas.Flush()` before that.

@@ -1,6 +1,6 @@
 ---
 title: "Work through the issues Vittas finds"
-description: "Learn what each kind of issue means, how to read its evidence and suspected deploy, what to try first, and how resolving or ignoring an issue works."
+description: "Learn what each kind of issue means, how to read its evidence and suspected deploy, what to try first, and when an issue is resolved by itself."
 ---
 
 An issue is something wrong that Vittas found by itself, with the numbers that prove it. You set up no thresholds. Vittas checks every minute, and groups what it finds by the deploy that probably caused it.
@@ -9,7 +9,7 @@ An issue is something wrong that Vittas found by itself, with the numbers that p
 
 ### Error
 
-Your code threw an error, or a request failed with one. The same error in different requests is one issue. See [Errors](/docs/observe/errors).
+Your code threw an error, or a request failed with one. The same error in different requests is one issue. Its page says [what the error did](/docs/observe/errors#what-an-error-did), such as whether a request failed because of it. See [Errors](/docs/observe/errors).
 
 ### More failures
 
@@ -40,24 +40,33 @@ const products = await db.query('SELECT * FROM products WHERE id = ANY($1)', [id
 
 ### Waiting on another service
 
-Many requests spend most of their time waiting for a service that you call. **Try first:** set a shorter timeout, cache the answer, or move the call to a background job if users don't need the result.
+Many requests spend most of their time waiting for a service that you call. All routes that wait for the same one are one issue. **Try first:** set a shorter timeout, cache the answer, or move the call to a background job if users don't need the result.
 
 ## Read an issue
 
-The list puts issues under the deploy that probably started them. An issue under **Not started by a deploy** began at another moment, or Vittas can't tell. Search by title, message or service, or show only one kind.
+The list has four tabs:
+
+| Tab | What is in it |
+| --- | --- |
+| Open | What someone should look at. Red makes requests fail, and yellow is slower but still works |
+| Background | Errors that a library ran into by itself, outside of any request, such as while it connected again. They count nowhere and tell nobody |
+| Resolved | What was fixed, or ended by itself |
+| Ignored | What you don't want to see |
+
+Open issues are under the deploy that probably started them. One under **Not linked to a deploy** began at another moment, or Vittas can't tell. Errors that your app handled come last, in a group of their own. Search by title, message or service, or show only one kind.
 
 The list is about one [environment](/docs/manage/environments) at a time. The same problem on staging and on production is two issues, because each place is deployed and fixed on its own.
 
 <Screenshot
   name="issue"
   height={1100}
-  alt="An issue that says GET /orders runs the same query about 23 times per request, with the deploy that caused it, its changed files, and the query as evidence"
+  alt="An issue that says GET /orders runs the same query about 22 times per request, with the deploy that caused it, its changed files, and the query as evidence"
   caption="A repeated query, with its likely cause and the evidence"
 />
 
 <Steps>
   <Step title="Check the likely cause">
-    The deploy that went out right before it started. When your CI [reports deploys](/docs/sdks/versions#report-a-deploy-from-your-ci), you also see the commit, the author and the changed files.
+    The deploy that went out right before it started. Vittas only names one when it is unlikely to be chance. When your CI [reports deploys](/docs/sdks/versions#report-a-deploy-from-your-ci), you also see the commit, the author and the changed files.
   </Step>
   <Step title="Read the evidence in order">
     Each piece is a measured number, such as the response time before and after, or the query and how often it ran. It is stored with the issue, so you can still read it after the traces expire.
@@ -77,9 +86,25 @@ The list is about one [environment](/docs/manage/environments) at a time. The sa
 
 | Button | What it does |
 | --- | --- |
-| **Resolve** | You fixed it. If it happens again after this moment, the issue opens again |
+| **Resolve** | You fixed it. If it happens again after this moment, the issue opens again, and your [alert rules](/docs/alerts/rules) tell you |
 | **Ignore** | You know about it and don't want to see it. It stays ignored, even when it happens again |
 | **Reopen** | Puts it back in the list of open issues |
+
+### Issues that end by themselves
+
+You don't have to clean up after a fix. Vittas resolves an issue when newer requests no longer have the problem, and its page says since when things are back to normal:
+
+| Kind | Resolved when |
+| --- | --- |
+| Slower | The route is almost as fast as before the deploy |
+| More failures | Less than half of the increase is left |
+| Repeated query | At least 20 requests came without repeating the query |
+| Waiting on another service | It ended half an hour ago, and at least 20 requests came since |
+| Error | Never. A rare error that hasn't happened for a while isn't fixed, so you resolve it yourself |
+
+This needs proof too. A route with fewer than 20 requests a day keeps its issue until you resolve it. When the problem comes back, the issue opens again.
+
+### Who it counts for
 
 The status counts for the environment of the issue. When you resolve a problem on staging, the one on production stays open.
 
@@ -93,7 +118,7 @@ Step through how it compares a route before and after a deploy:
 
 <HowItDecides />
 
-In short, it compares the 2 hours before with the 2 hours after, by the version each request really ran on. It only speaks up when chance is a very unlikely explanation and the change is big enough to matter, and then checks that the change came at the moment of the deploy.
+In short, it compares the 2 hours before with the 2 hours after, by the version each request really ran on. It only speaks up when chance is a very unlikely explanation, and the change is big enough to matter and larger than what the route does by itself on other days. Then it checks that the change came at the moment of the deploy.
 
 The exact rules and how well they work are in [detection rules](/docs/reference/detection).
 

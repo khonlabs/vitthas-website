@@ -32,8 +32,11 @@ An address that someone changes later in **My account** is not confirmed again.
 
 1. [**Set up HTTPS**](/docs/self-hosting/https) and `PUBLIC_URL`.
 2. **[Set up email](/docs/alerts/email).** Until then nobody confirms their address, and every forgotten password needs you.
-3. **Let your proxy overwrite `X-Forwarded-For`.** Vittas limits tries to sign up, sign in and reset a password for each address in that header. Caddy and Traefik overwrite it by themselves.
-4. **Set a [size limit](/docs/self-hosting/storage).** Nothing stops one organization from sending a lot of data. The limit counts for all organizations together, so the oldest data of everyone goes first.
+3. **Let your proxy say who calls**, with the address of the visitor [at the end of `X-Forwarded-For`](/docs/self-hosting/https#with-the-proxy-you-already-have). Vittas allows a few tries a minute from one address to sign up, sign in or reset a password. Caddy and Traefik do this by themselves.
+4. **Close the plain port 4319.** Someone who goes around the proxy can make up an address.
+5. **Set a [size limit](/docs/self-hosting/storage).** Nothing stops one organization from sending a lot of data. The limit counts for all organizations together, so the oldest data of everyone goes first.
+
+One account accepts 100 tries to sign in an hour, from all addresses together. Someone who uses them up on purpose keeps its owner from signing in until the hour is over. People who are signed in stay so, and a link for a new password still works.
 
 ## What organizations of other people can't do
 

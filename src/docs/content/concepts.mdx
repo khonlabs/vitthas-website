@@ -15,7 +15,7 @@ Your app sends what it does to Vittas, and Vittas turns it into answers. This pa
     Parts of one trace can come from several services. Vittas waits until it is complete, counts it, then decides by what really happened whether to [keep its steps](/docs/manage/sampling).
   </Step>
   <Step title="The worker looks for problems">
-    It groups the same errors together every 10 seconds, and checks every minute whether something got slower, failed more, or repeats queries. What it finds becomes an [issue](/docs/observe/issues).
+    It groups the same errors together every 10 seconds, and checks every minute whether something got slower, failed more, repeats queries or waits for another service. What it finds becomes an [issue](/docs/observe/issues), and one whose problem has ended is resolved again.
   </Step>
   <Step title="You get an answer, and the data to check it">
     Pages start with a conclusion. [Alerts](/docs/alerts/rules) and [AI assistants](/docs/ai/assistants) use the same numbers.
@@ -62,7 +62,8 @@ The time of a layer is its **self time**: how long its steps ran without the ste
 
 | Word | Meaning |
 | --- | --- |
-| Request | An HTTP request or a job that a service received. Pages count the ones that start a trace |
+| Request | An HTTP request that a service received. Pages count each one once, where it entered your system |
+| Job | Work that no caller waits for, such as a message from a queue or a scheduled run. It has numbers of its own, apart from requests |
 | Trace | One request with every step it caused, across all services |
 | Step | One part of a trace, such as a guard or a query. OpenTelemetry calls it a span |
 | Failed request | A request that ended with a 5xx status, or a job that ended with an error |
@@ -79,6 +80,8 @@ The time of a layer is its **self time**: how long its steps ran without the ste
 | --- | --- |
 | Issue | Something wrong that Vittas found in one environment, with its evidence |
 | Evidence | The measured numbers behind an issue. It stays after the traces expire |
+| Handled error | An error that your app dealt with, so no request failed because of it |
+| Background error | An error that a library ran into by itself, outside of any request |
 | Typical, slowest 5% | Half of all requests are faster than the typical time (p50). 5% are slower than the second number (p95) |
-| Firing | An alert rule is above its limit now, or its address is down |
+| Firing | What an alert rule watches is above its limit now, or an address is down |
 | Destination | Where messages go, such as a Slack channel. An organization adds it once, and every rule can use it |

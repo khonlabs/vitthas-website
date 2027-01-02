@@ -12,9 +12,11 @@ When something your app does is missing in Vittas, the log of your app is the fi
 | `No API key is set, so nothing is sent` | Copy the `.env` from **Settings > Connect**. On Node.js, start your app with `node --env-file=.env`. In Python, Go and Java, the file has to be in the folder where your app runs, and in .NET in the folder of your project. In Laravel, run `php artisan config:cache` when you cache your settings |
 | `The API key is wrong or has been revoked` | Create a new key on **Settings > API keys** and replace the old one |
 | `Cannot send data to ...` | Vittas isn't running, or the address is wrong for the place your app runs in. Your app keeps working |
-| `... answered HTTP 503` | The receiver has too much waiting. The data is sent again. If it stays, see [the installation](/docs/self-hosting/troubleshooting#receiving-data) |
+| `Vittas at ... is busy or restarting` | Nothing. The data is kept and sent again. If it stays, see [the installation](/docs/self-hosting/troubleshooting#receiving-data) |
+| `... answered HTTP 413` | One batch was too large and is lost, such as one with very long logs. Everything else arrives. Log less at once |
 | `... answered HTTP 404` | Something else listens at this address, or your proxy doesn't know the receiver yet. Compare it with the address on **Settings > Connect** |
 | `More data is waiting ... than the app should keep in memory` | Vittas was away for too long, so new data is dropped until it is back |
+| `Errors can't say where in your code they happened` | Build your app with [source maps](/docs/observe/errors#better-stack-traces), and keep each `.map` file next to its `.js` file |
 | `Bun tells about requests made with fetch from version 1.5 on` | Update Bun to see these requests. Everything else is measured |
 | `Routes that were added before vittasgin.Use are not measured` | Call `vittasgin.Use` right after `gin.New()` or `gin.Default()` |
 | `Sending data works again` | Nothing. The problem is over |

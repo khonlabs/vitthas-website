@@ -1,6 +1,6 @@
 ---
 title: "Find out why an error keeps coming back"
-description: "Read an error page in Vittas: who it hurt, where it happens, the logs right before it, its stack trace, and why different messages are one error."
+description: "Read an error page in Vittas: what the error did, where it happens, the logs right before it, its stack trace, and why different messages are one error."
 ---
 
 Vittas puts errors with the same cause together, so you fix each one once and see if it comes back. Errors are part of the **Issues** page. Open one to see everything that is known about it.
@@ -8,12 +8,25 @@ Vittas puts errors with the same cause together, so you fix each one once and se
 ## What counts as an error
 
 - An error that your code threw and that made a request fail
-- An error that your app handled, or that happened after it had answered. It is listed, and the page says that it failed no request
+- An error that your app handled, or that happened after it had answered
 - An error in a background job, or outside of any request, such as in a timer
 - An error that your app caught and logged
 - An error that nothing caught, which ends the process
 
 An error behind a 4xx answer doesn't count. A `404` for an order that doesn't exist tells the caller what is wrong with the request, and nothing is broken. The step still shows as failed in the trace.
+
+## What an error did
+
+Not every error hurts someone. An app that tries a call again, or that answers from its cache, has errors that nobody noticed. Vittas looks at what was around each one, and the page says what it did:
+
+| What it did | Where you find it |
+| --- | --- |
+| **Nothing in the app caught it.** The process normally ends, which stops the work of everyone | In the open issues |
+| **A request or job failed because of it** | In the open issues |
+| **The app handled it**, and no request failed because of it | At the end of the open issues. It sends no alert |
+| **A library ran into it by itself**, outside of any request, and the app went on | In the **Background** tab. It sends no alert |
+
+An issue has the worst that its error did. When requests begin to fail because of an error that your app handled for weeks, the issue moves up, and your [alert rules](/docs/alerts/rules) tell you. When Vittas can't tell what an error did, it counts as one that did harm.
 
 ## Read an error page
 
@@ -28,14 +41,14 @@ An error behind a 4xx answer doesn't count. A `404` for an order that doesn't ex
   <Step title="Since when?">
     The first line says when the error first happened and after which deploy, or that it was resolved before and came back.
   </Step>
-  <Step title="Did it take the app down?">
-    **Nothing in the app caught it** means that the process normally ends. That stops the work of everyone, not only of one request, so look at these first.
+  <Step title="What did it do?">
+    Look first at the ones that [nothing in the app caught](#what-an-error-did), because they stop the work of everyone, not only of one request.
   </Step>
   <Step title="How many did it hurt?">
     The facts next to the chart say how often it happened in the last 24 hours, and how many requests failed because of it. They also have the routes and versions with this error, and their shares. Only on the newest version? Then look at what that deploy changed. Only on one route? Then look at its input.
   </Step>
   <Step title="Likely cause">
-    The deploy that went out right before it started. When your CI [reports deploys](/docs/sdks/versions#report-a-deploy-from-your-ci), you also see the commit and the changed files, and a changed file that is in the stack trace stands out.
+    The deploy that went out right before it started. Without one, the page only says how long after the last deploy the error was first seen. When your CI [reports deploys](/docs/sdks/versions#report-a-deploy-from-your-ci), you also see the commit and the changed files, and a changed file that is in the stack trace stands out.
   </Step>
   <Step title="Where it broke">
     The stack trace, with the lines of your own code set apart from those of libraries.
@@ -48,7 +61,7 @@ An error behind a 4xx answer doesn't count. A `404` for an order that doesn't ex
   </Step>
 </Steps>
 
-**Latest one ran on** names the process: the version of Bun, Node.js, Go, Python, Java or PHP, the machine, and how long after the start it happened. An error right after the start often comes from the setup. One after days often comes from something that ran full.
+**Latest one ran on** names the process: the version of Bun, Node.js, Go, Python, Java, PHP or .NET, the machine, and how long after the start it happened. An error right after the start often comes from the setup. One after days often comes from something that ran full.
 
 ### Is it in another environment too?
 
@@ -72,17 +85,33 @@ In the [Advanced view](/docs/manage/account#normal-and-advanced), the end of the
 | Place | The function of your app at the top of the stack, without line numbers. In a shared folder such as `lib` or `utils`, its caller counts too |
 | Route | Only when no function is known |
 
-When no connection can be made, only the type and message count. One database outage breaks every place that needs it, and you want to see one error, not fifty.
+A function without a name counts as the one around it. When no connection can be made, only the type and message count. One database outage breaks every place that needs it, and you want to see one error, not fifty.
+
+**Messages that differ in a word**, such as `Unknown time zone Mars` and `Unknown time zone Moon`, start as separate issues. After 5 different ones from the same line, Vittas knows that the word changes and makes them one issue. It keeps the oldest, with its status, and links to the others still work.
+
+### What is still grouped wrongly
+
+- Moving or renaming a function makes a new issue.
+- Two mistakes of the same type in one function can become one, when the message doesn't say what was missing. Examples are a nil pointer in Go and a null reference in .NET.
+- Without [source maps](#better-stack-traces), a minified app gets new issues with every deploy.
 
 ## Better stack traces
 
-Minified or bundled code has lost its function names, so errors can't be told apart well. Run your app with source maps:
+A built JavaScript app has one large file, often without the names of your functions. The SDK translates its stack traces back to your own files, when the source maps are next to the built files on your server:
 
-```sh
-node --enable-source-maps dist/main.js
-```
+| Built with | What you need |
+| --- | --- |
+| esbuild, tsup | `--sourcemap` |
+| webpack | `devtool: 'source-map'` |
+| `bun build` | `--sourcemap=linked`, and `--keep-names` next to `--minify` |
+| `bun build --compile` | `--sourcemap`, and `--keep-names` next to `--minify` |
+| `tsc`, `nest build`, or no build at all | Nothing |
 
-Bun does this by itself for TypeScript. Go, Python, Java, PHP and .NET need nothing.
+Put the `.map` files next to the `.js` files when you copy the build to your server or into an image. Maps inside the `.js` files and maps above 32 MB are not read. The maps never leave your server, and a minified app without one says so once in its log. [Next.js](/docs/sdks/nextjs) and [TanStack Start](/docs/sdks/tanstack-start) have their own settings.
+
+You don't need `node --enable-source-maps`. Leave it out with a minified build, because it keeps the SDK from finding the names of your classes.
+
+Go, Python, Java, PHP and .NET need nothing.
 
 <Note>
   Vittas reads the stack traces of JavaScript, TypeScript, Go, Python, Java, PHP and .NET. For other languages it groups by type, message and route.
@@ -96,4 +125,4 @@ Press **Resolve** when you have fixed it. If it happens again after that moment,
 
 To send the error to someone who can fix it, press **Share**. You can copy it as Markdown for an issue tracker, or [create a public link](/docs/observe/sharing).
 
-To hear about new errors right away, add an [alert rule](/docs/alerts/rules) from the **New error** template.
+To hear about new errors right away, add an [alert rule](/docs/alerts/rules) from the **New issues** template.

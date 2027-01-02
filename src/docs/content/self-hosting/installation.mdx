@@ -81,6 +81,20 @@ Two ports must be free. You can [change both](/docs/self-hosting/configuration).
 
 Your data lives in three Docker volumes: `data` for the secret that Vittas creates on the first start, `postgres` and `clickhouse`. Updates never touch them.
 
+Docker restarts a service that stops, and one that hangs ends by itself. The logs of each container keep their last 30 MB. To keep more, set `logging` in `docker-compose.override.yml`.
+
+## Watch it from outside
+
+Vittas can't tell you that it is down itself. To have another monitor look at it, let it call these addresses. They need no account.
+
+| Address | What it says |
+| --- | --- |
+| `/api/health` of the web app | `200` while both databases work, the disk has space and nothing is late in the background. Otherwise `503` with what is wrong, such as `{"failing":["worker"]}` |
+| `/api/live` of the web app | `200` while the web app runs, whatever else is wrong. Use it where a tool restarts or takes away what is unhealthy |
+| `/health` of the receiver | `200` while apps can send |
+
+`failing` can have `postgres`, `clickhouse`, `disk` and `worker`. In Vittas itself, a red bar on every page says the same.
+
 ## Secure it
 
 An installation on your own computer needs nothing more. On a server that others can reach, do these before you connect a real app.

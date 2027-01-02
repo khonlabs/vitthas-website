@@ -297,6 +297,7 @@ Laravel's events for Redis are on with the package. A listener for `*` gets thos
 - **Methods of your own classes** without [the extension](#show-your-services), which includes the resolvers of Lighthouse.
 - **Handlers of exceptions** in `bootstrap/app.php`. The exception itself is there.
 - **Ticks and concurrent tasks of Octane, and messages of Laravel Reverb.**
+- **When an answer that [stays open](/docs/observe/requests#answers-that-stay-open) began**, with Octane on Swoole or RoadRunner, and in an app that calls `header_register_callback()` itself. Such a request then takes until the answer ends.
 - **Queries of a connection without events**, such as after `DB::unsetEventDispatcher()`.
 - **MongoDB**, and queries over a connection of PDO that your code opened itself.
 - **The type of a database error that your code catches.** The step only says that the query failed.

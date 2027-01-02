@@ -8,11 +8,13 @@ The **Requests** page shows every request that your backend received. Use it whe
 <Screenshot
   name="requests"
   height={1000}
-  alt="The Requests page with a search box, a filter for the status, four numbers, and a chart of requests with a mark for a deploy"
+  alt="The Requests page with a search box, a switch between requests and jobs, a filter for the status, four numbers, and a chart of requests with a mark for a deploy"
   caption="Requests of the last 6 hours, with a mark where a deploy went out"
 />
 
 ## Choose what the chart shows
+
+When your project also has [background jobs](/docs/sdks/services-and-jobs#background-jobs), switch between **Requests** and **Jobs** at the top. Their numbers are never mixed, because nobody waits for a job.
 
 The four numbers above the chart are buttons. Click one to see it over time. The filters stay the same, and the routes with the most of it come first in the list below.
 
@@ -23,13 +25,21 @@ The four numbers above the chart are buttons. Click one to see it over time. The
 | Response time | The typical time, the time of the slowest 5%, and where the time went |
 | Data transfer | How big the bodies were that your backend received and sent |
 
-Click a point in time on a chart to list only the requests of that moment.
+Click a point in time on a chart to list only the requests of that moment. The last bar is lighter as long as its time isn't over.
 
 ### Read response times
 
 An average hides the slow requests, so Vittas shows two other numbers. Half of all requests are faster than the **typical** time. 5% are slower than the second number. When only the second one grows, some requests have a problem and most don't.
 
-The [Advanced view](/docs/manage/account#normal-and-advanced) calls them p50 and p95, and adds p99. It also draws every request as a dot. Click a dot to open its trace, or drag over an area to list the requests in it. With a lot of traffic, the dots are a sample, so the list says about how many requests the area has.
+The [Advanced view](/docs/manage/account#normal-and-advanced) calls them p50 and p95, and adds p99. These numbers are within 1% of the time of a real request, and [alert rules](/docs/alerts/rules) use the same ones. The Advanced view also draws every request as a dot. Click a dot to open its trace, or drag over an area to list the requests in it. With a lot of traffic, the dots are a sample, so the list says about how many requests the area has.
+
+### Answers that stay open
+
+A WebSocket or a stream of server-sent events can stay open for hours, which says nothing about how fast your app is. So such a request takes until its **answer began**. Its trace says both, such as "answered in 40 ms, then open for 4 min 55 s".
+
+The [Vittas SDKs](/docs/sdks/overview) say when an answer began. It counts for the status 101, and for the content types of server-sent events (`text/event-stream`), JSON that is sent line by line (such as `application/x-ndjson`) and `multipart/x-mixed-replace`. Any other answer takes until its last part was sent. A stream that breaks halfway counts as failed.
+
+Standard OpenTelemetry doesn't say when an answer began, so there a WebSocket counts as answered at once, and a stream takes as long as it was open.
 
 ### Data transfer
 
@@ -41,7 +51,7 @@ Only bodies count, not headers. The Vittas SDK reports sizes from version 0.6.0.
   <Tab title="Routes">
     Every route with its number of requests, failure rate and response time. Choose response time above to find the slowest and to see where each spends most of its time. Open a route for its own page.
 
-    Routes are named as in your code, such as `GET /orders/:id`, and not by the values in the URL.
+    Routes are named as in your code, such as `GET /orders/:id`, and not by the values in the URL. The list has the first 100, and the search finds the others.
   </Tab>
   <Tab title="Requests">
     Single requests, newest first. Search for a path or paste a trace ID, then click one to see [its trace](/docs/observe/traces) in a panel at the side. **No answer** means that the caller left before your backend had answered.
@@ -68,7 +78,7 @@ Issues, deploys, logs and the requests of an error open the same way.
 
 Open a route to see how it did over time and why it takes as long as it does:
 
-- **Where the time goes** splits the average request into the framework, your code, the database and other services. The Advanced view shows all [nine layers](/docs/concepts#layers).
+- **Where the time goes** has two bars, one for a typical request and one for a slow one. Each splits the time into the framework, your code, the database and other services. What is large only in the slow one is what makes some requests wait. With few requests, there is only the typical one. The Advanced view shows all [nine layers](/docs/concepts#layers).
 - **Slowest** lists the requests that took the longest. Look for what they have in common.
 - **Latest failures** lists the requests that failed.
 

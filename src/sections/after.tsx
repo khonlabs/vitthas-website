@@ -15,7 +15,7 @@ const STEPS = [
   },
   {
     title: 'Your team gets a message',
-    text: 'On Slack, Discord, Google Chat, by email or through your own webhook. Before you save an alert, you can see how often it would have gone off in the last 24 hours.',
+    text: 'On Slack, Discord, Google Chat, by email or through your own webhook, within seconds when something new breaks. A few errors by chance wake up nobody, because a limit only alerts when Vittas is sure.',
   },
   {
     title: 'The logs are right there',

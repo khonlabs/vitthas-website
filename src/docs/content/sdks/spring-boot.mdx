@@ -242,7 +242,7 @@ When `@Valid` rejects a request, the step says which fields were wrong and which
 | WebSocket and STOMP | A trace for every message |
 | `@KafkaListener`, `@RabbitListener` | A trace for every message. It continues the trace of the request that sent it |
 | `@Scheduled` | A trace for every run |
-| `@Async`, `@EventListener` | A step in the request that started it, also after the answer was sent |
+| `@Async`, `@EventListener` | A step in the request that started it, also when it starts up to 5 seconds after the answer was sent |
 | `@HttpExchange`, `RestClient`, `RestTemplate`, `WebClient` | A step for every request. The other service continues the trace |
 
 ## Settings
@@ -326,6 +326,7 @@ Your app doesn't notice. What it measured waits in memory, up to 16 MB each of t
 - **What a method that gives a `Mono` or `Flux` does** after it returned.
 - **Clients that your code makes itself**, such as `RestClient.create()` and `new RestTemplate()`. Use the builder that Spring Boot gives you. Feign is not measured.
 - **Work on threads with a `PriorityBlockingQueue`.** It compares the tasks of your app with each other, so nothing can be put around them.
+- **How long a WebSocket of GraphQL, of SockJS or of `@ServerEndpoint` stays open.** Its request ends when the connection is accepted.
 - **Jedis, Redis listeners, MongoDB commands, Kafka Streams, gRPC** and the AMQP 1.0 client of Spring Boot 4.2.
 - **The time to read further rows** of a large result after the query answered.
 - **Everything after the first result** of a GraphQL subscription.

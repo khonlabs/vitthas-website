@@ -1,18 +1,29 @@
 ---
 title: "Create alert rules that people don't ignore"
-description: "Get a message when requests fail, get slow, show a new error or your app is down. Start from a template, pick an environment, and preview how often it fires."
+description: "Get a message when something new breaks, when too many requests fail or get slow, or when your app is down. Start from a template and preview what it would have sent."
 ---
 
-An alert rule watches one number and sends a message when it goes above your limit. No rule is on by default, because only you know where a message should go. Most teams start with the four recommended templates, which takes about a minute.
+An alert rule tells your team when something new breaks, or when a value goes above its limit. No rule is on by default, because only you know where a message should go. Most teams start with the four recommended templates, which takes about a minute.
 
 Rules belong to the organization, so everyone in it sees the same ones, and one rule can watch all of your projects.
 
 <Screenshot
   name="alerts"
   height={880}
-  alt="The Alerts page with six templates: New error, Requests are failing, Requests are slow, App is down, Major outage, and Many new errors at once"
+  alt="The Alerts page with six templates: New issues, Requests are failing, Requests are slow, App is down, Major outage, and New errors only"
   caption="The templates on the Alerts page"
 />
+
+## Two kinds of rules
+
+| Watch | Tells you | And then |
+| --- | --- | --- |
+| New issues | When Vittas finds an [issue](/docs/observe/issues) of a kind that you chose, when one comes back after you resolved it, or when requests begin to fail because of an error that your app handled until then | Nothing. It is told once |
+| Failure rate | When more requests fail than your limit allows | When it is back to normal |
+| Response time | When the slowest 5% of requests take longer than your limit | When it is back to normal |
+| Uptime | When an address that Vittas [checks](/docs/observe/uptime) is down | When it answers again |
+
+Have a rule about new issues first. It tells you within seconds what broke, also when your app gets only a few requests. The others tell you how bad it is right now.
 
 ## Create a rule
 
@@ -21,14 +32,9 @@ Rules belong to the organization, so everyone in it sees the same ones, and one 
     Press **Create rule**, or press a template on the page. A template fills in everything except where to send the message.
   </Step>
   <Step title="Choose what to watch">
-    | Watch | Fires when | Needs |
-    | --- | --- | --- |
-    | Response time | The slowest 5% of requests take longer than your limit | At least 20 requests in the window |
-    | Failure rate | A larger share of requests fails than your limit | At least 20 requests, or at least 5 failures |
-    | New errors | That many errors happen for the first time, or come back after you resolved them | Nothing |
-    | Uptime | An address that Vittas [checks](/docs/observe/uptime) is down | An address on the **Uptime** page |
+    For new issues, tick the kinds that you want to hear about: **Error**, **More failures**, **Slower**, **Repeated query** and **Waiting on another service**.
 
-    The window is 15, 30 or 60 minutes. Uptime has no limit and no window.
+    For the failure rate and the response time, enter the limit and the time to look at, which is 15, 30 or 60 minutes. Uptime needs neither, but an address on the **Uptime** page.
   </Step>
   <Step title="Choose the projects">
     **All projects** watches each one on its own, also the ones you create later. **Only this project** can also watch a single route, such as checkout with a lower limit.
@@ -37,7 +43,7 @@ Rules belong to the organization, so everyone in it sees the same ones, and one 
     You only see this when there are several. A new rule starts with the one that your users are on, such as `production`, so a test on staging wakes up nobody. See [one environment or all](#one-environment-or-all).
   </Step>
   <Step title="Check the preview">
-    The form says how often the rule would have fired in the last 24 hours. If the number is high, raise the limit. A rule that fires all day is one that people stop reading.
+    The form says what the rule would have told you in the last 24 hours. If that is a lot, raise the limit or choose fewer kinds. A rule that sends messages all day is one that people stop reading.
   </Step>
   <Step title="Choose where to send it">
     Tick one or more [destinations](/docs/alerts/destinations), such as a Slack channel or everyone in the organization by email. You can add a new one here without leaving the form.
@@ -46,6 +52,23 @@ Rules belong to the organization, so everyone in it sees the same ones, and one 
     The rule watches from this moment on. You need to be an owner or admin.
   </Step>
 </Steps>
+
+## Templates
+
+Those with a limit look at the last 15 minutes.
+
+| Template | Tells you about | For |
+| --- | --- | --- |
+| New issues, recommended | Every kind of issue | What broke or got slower in a way it never did before |
+| Requests are failing, recommended | More than 5% of requests fail | Errors that users see right now |
+| Requests are slow, recommended | The slowest 5% take longer than 1 second | A wait that people notice |
+| App is down, recommended | An address is down | The one problem that an app can't report itself |
+| Major outage | More than 25% of requests fail | A second, louder place, such as a phone |
+| New errors only | New issues of the kinds Error and More failures | Teams for which what is only slower can wait |
+
+<Tip>
+  Start with the recommended ones and send them to the channel your team reads anyway. Add rules for single routes later. The page lists what no rule watches yet under **Not watched yet**, for the environment that your users are on.
+</Tip>
 
 ## One environment or all
 
@@ -56,56 +79,58 @@ A rule watches one [environment](/docs/manage/environments), or **All environmen
 - **A project without that environment isn't watched.** The form names these projects, and the rule says **Nothing in this project runs on staging** there.
 - **Uptime has no environment**, because it is about an address.
 
-## Templates
+## How new issues are told
 
-All of them look at the last 15 minutes.
+- **The first one comes within seconds** after Vittas finds it. What breaks in the 5 minutes after that comes together in the next message, so a bad deploy sends two messages and not twenty.
+- **Errors that did no harm tell nobody.** Your app handled them, or a library ran into them [outside of any request](/docs/observe/errors#what-an-error-did). If requests begin to fail because of one, you hear about it.
+- **Each issue is told once.** It is told again only when it comes back after you resolved it. There is no message when an issue ends.
+- **What is over before its message goes out is left out**, and so are issues from before the rule existed.
 
-| Template | Fires when | For |
-| --- | --- | --- |
-| New error, recommended | 1 new error or more | Hearing about a bug within a minute of its first request |
-| Requests are failing, recommended | More than 5% fail | Errors that users see right now |
-| Requests are slow, recommended | The slowest 5% take longer than 1 second | A wait that people notice |
-| App is down, recommended | An address is down | The one problem that an app can't report itself |
-| Major outage | More than 25% fail | A second, louder place, such as a phone |
-| Many new errors at once | 5 new errors or more | Teams that find a message for each new error too much |
+## How a limit is checked
 
-<Tip>
-  Start with the recommended ones and send them to the channel your team reads anyway. Add rules for single routes later. The page lists what no rule watches yet under **Not watched yet**, for the environment that your users are on.
-</Tip>
+Vittas looks every 30 seconds, over a window that moves with the clock.
 
-## What you receive
+**A few failed requests can be bad luck**, so a rule waits until Vittas is sure. It asks how likely so many failures would be if your app was exactly at the limit, and alerts when that is less than 1 in 500. With a limit of 5%, 3 failed requests of 3 are enough, and 2 of 31 are not. There is no minimum number of requests. Response time works the same way, with the requests that take longer than your limit.
 
-In a chat, the message is a few lines: the rule, the project and the environment, the value above your limit, when it started, any deploy shortly before it, and a link to the page to open first. [An email](/docs/alerts/email#what-an-email-shows) shows much more, such as a chart and the errors behind it. Links need [`PUBLIC_URL`](/docs/self-hosting/configuration#addresses-and-ports) to be set.
+How fast you hear about an outage depends on your traffic. When every request fails, half of all outages are noticed within this time, with a limit of 5% over 15 minutes:
 
-You get one message when the rule starts to fire, and one when the number is back to normal. New errors can't go back to normal, so a rule for them sends another message only when other new errors appear.
+| Requests in 15 minutes | Noticed within |
+| --- | --- |
+| 40 | 4 minutes |
+| 10 | 7 minutes |
+| 3 | 14 minutes |
 
-A rule for all projects sends a message for each project, and a rule about uptime one for each address.
+When only a few more requests fail than your limit allows, and your app gets little traffic, you may hear about it late or never. A rule about new issues tells you about the errors behind them either way.
 
-## How a rule is checked
-
-- **Every 30 seconds**, over a window that moves with the clock.
 - **Every request counts**, whatever [sampling](/docs/manage/sampling) keeps. A rule for all routes leaves out [health checks](/docs/manage/health-checks).
-- **It ends after 5 minutes below the limit.** A number that hovers around the limit gives you one message, not twenty.
-- **Too little data is never good news.** With too few requests, a rule neither starts nor ends. After 3 hours without data it ends quietly, without saying that things are back to normal.
+- **It ends after 5 minutes at or below the limit.** A number that hovers around the limit gives you one message, not twenty.
+- **No data is never good news.** Without requests, a rule neither starts nor ends. After 3 hours without any it ends quietly, without saying that things are back to normal.
 
 | State | Meaning |
 | --- | --- |
-| Firing | The number is above the limit now |
+| Firing | The value is above the limit now |
 | OK | It is below, or every address is up |
-| Not enough data | There were too few requests in the window |
+| On | A rule about new issues is watching |
+| Not enough data | There were no requests, or it is above the limit with too few requests to be sure |
 | Off | Someone turned the rule off |
 
 <Warning>
-  An app that is completely down sends nothing, so rules about requests can't fire for it. Add its address on the [Uptime](/docs/observe/uptime) page, and a rule from the **App is down** template.
+  An app that is completely down sends nothing, so rules about requests and issues stay silent. Add its address on the [Uptime](/docs/observe/uptime) page, and a rule from the **App is down** template.
 </Warning>
+
+## What you receive
+
+In a chat, the message is a few lines: the rule, the project and the environment, what is wrong and since when, the deploy that may be behind it, and a link to the page to open first. A message about a limit says how many requests it is about, such as "7 of 31 requests failed". [An email](/docs/alerts/email#what-an-email-shows) shows much more, such as a chart or the lines of your code. Links need [`PUBLIC_URL`](/docs/self-hosting/configuration#addresses-and-ports) to be set.
+
+A rule for all projects sends a message for each project, and a rule about uptime one for each address.
 
 ## Change or turn off a rule
 
-- A new limit, environment, route or window starts watching again from that moment, and ends an alert that is firing.
+- Changing what a rule watches starts it again from that moment. An alert that is firing ends, and new issues that weren't sent yet are dropped.
 - A new name or other destinations change nothing else. Messages that still wait for a place you took away are not sent.
 - Changing or turning off a rule for all projects counts in every one of them.
 - Turn a rule off instead of deleting it when you only need quiet for a while, such as during a migration.
 
 ## When a message doesn't arrive
 
-Vittas tries 30 times over more than 2 hours, first after 10 seconds and then with waits of up to 5 minutes. If all fail, the rule says where the message didn't arrive and why. Every place has its own tries, so one that is broken doesn't hold up the others. Common ones are a webhook that was deleted, or an address with `localhost`, which means the container of Vittas. Use `host.docker.internal` for a server on the same machine.
+Vittas tries 30 times over more than 2 hours, first after 10 seconds and then with waits of up to 5 minutes. If the other side says that the message itself is wrong, it stops at once. The rule then says where the message didn't arrive and why. Every place has its own tries, so one that is broken doesn't hold up the others. Common ones are a webhook that was deleted, or an address with `localhost`, which means the container of Vittas. Use `host.docker.internal` for a server on the same machine.

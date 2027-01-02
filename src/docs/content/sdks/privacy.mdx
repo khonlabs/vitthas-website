@@ -58,7 +58,7 @@ Your app goes on either way. How much of the data survives, such as while you up
 | --- | --- |
 | TypeScript | It waits in memory, up to 16 MB of it. That is enough for about 200,000 steps, because they are compressed. The SDK tries again every 5 seconds, and everything arrives when Vittas is back |
 | Python, Go, Java, .NET | It waits in memory, up to 16 MB each of traces, logs and metrics. Everything arrives when Vittas is back |
-| PHP | A request is tried once, after its answer. After a failure, only one process in a while tries again, so the others stay free for your app. Queue workers and long commands keep up to 8 MB |
+| PHP | A request is tried once, after its answer. After a failure, only one process in a while tries again, so the others stay free for your app. Queue workers and long commands keep up to 8 MB each of traces, logs and metrics |
 
 The log of your app says once that data can't be sent, and once that it works again.
 
@@ -66,14 +66,17 @@ The log of your app says once that data can't be sent, and once that it works ag
 
 An error that nothing catches ends the process, and what was waiting would go with it. In TypeScript, Python, PHP, Java and .NET, the SDK sends it first, with the last steps and logs. In PHP this includes a request that needs more memory than it may have, and a job that takes longer than its `timeout`. Your app still prints the error and ends the way it does without the SDK.
 
-Go runs nothing after a panic that no code catches. The SDK for Go keeps what Go prints in a file, and sends it when your app starts again.
+Go runs nothing after a panic that no code catches. The SDK for Go keeps what Go prints in a file, and sends it when your app starts again. So it needs [a disk that is still there](/docs/sdks/go#when-your-app-stops).
+
+Some errors end only a part of your app. In Python, an exception that ends a thread or a task of `asyncio` is sent in the same way, and your app goes on. In .NET, so is one that ends a `BackgroundService`.
 
 Vittas marks such an error with **Nothing in the app caught it**, and shows on which machine and version it happened and how long the app had been running.
 
-Two things can't be saved:
+Some things can't be saved:
 
 - A request that was still running is not sent, because it never ended. Its error shows as outside of a request. PHP is different, because there the request itself crashed.
 - Nothing is sent when the system kills the process, such as when the machine runs out of memory.
+- Java tells nobody about an exception in `submit` or a `CompletableFuture` that your code never asks for. In .NET, one in a task that nobody waited for is only known once .NET clears the task from memory.
 
 ## Send less
 

@@ -8,8 +8,8 @@ A trace is one request with every step it caused, across all of your services. O
 <Screenshot
   name="trace"
   height={1500}
-  alt="A trace of GET /orders. The top says that the same query ran 23 times and took 85% of the request. Below are a bar with the time of each layer, and a timeline with every step"
-  caption="A request that took 243 ms, because one query ran 23 times"
+  alt="A trace of GET /orders. The top says that the same query ran 25 times and took 89% of the request. Below are a bar with the time of each layer, and a timeline with every step"
+  caption="A request that took 337 ms, because one query ran 25 times"
 />
 
 ## What went wrong
@@ -34,6 +34,7 @@ Each row is a step, named as in your code. Its bar shows when it started and how
 - **A long bar with little inside it** is slow by itself, such as a heavy calculation.
 - **Many short bars in a row** are work that could run at once, or a query in a loop.
 - **A gap before a query** can be a wait for a free database connection.
+- **A dashed line** is the time in which an answer [stayed open](/docs/observe/requests#answers-that-stay-open), such as a WebSocket. It doesn't count as the time of the request.
 
 The Normal view leaves out quick steps of the framework and says how many. Press **Show every step** to see them. A step that failed or was slow is never left out.
 
@@ -74,7 +75,7 @@ Look here when a request was slow and no step explains it. The process may have 
 
 ## Work that continues after the answer
 
-A job from a queue belongs to the trace of the request that added it, when your SDK [passes the trace on](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request). Its time and errors count for the job alone, so the request doesn't look slower than it was.
+A job from a queue belongs to the trace of the request that added it, when your SDK [passes the trace on](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request). Its time and errors count for the job alone, so the request doesn't look slower than it was. Other work after the answer, such as an email, [shows in the request](/docs/sdks/services-and-jobs#work-that-a-request-leaves-behind) too.
 
 ## Send it to someone
 

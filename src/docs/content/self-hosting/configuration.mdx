@@ -18,6 +18,8 @@ docker compose up -d
   Do not edit `docker-compose.yml`, because an update replaces it. Settings go in `.env`, and changes to the services go in `docker-compose.override.yml`. An update touches neither.
 </Warning>
 
+Every start checks the settings first. When one is wrong, `docker compose up -d` ends with an error and nothing starts with it. `docker compose logs migrate` names each wrong setting and says what it has to be.
+
 ## Addresses and ports
 
 <Field name="WEB_PORT" default="4319" type="number">
@@ -29,11 +31,11 @@ docker compose up -d
 </Field>
 
 <Field name="PUBLIC_URL" type="string">
-  The address that people open in a browser, such as `https://vittas.example.com`, without a slash at the end. Set it when you run behind [HTTPS](/docs/self-hosting/https). Alert messages link back to Vittas and forgotten passwords are reset by email only when it is set, and AI assistants on the web need it.
+  The address that people open in a browser, such as `https://vittas.example.com`, with `https://` or `http://` and without a slash at the end. Set it when you run behind [HTTPS](/docs/self-hosting/https). Alert messages link back to Vittas and forgotten passwords are reset by email only when it is set, and AI assistants on the web need it.
 </Field>
 
 <Field name="PUBLIC_INGEST_URL" type="string">
-  The address that your apps send data to, such as `https://ingest.example.com`, without a slash at the end. The Connect page shows it. Without it, the page uses the address of the web app with `INGEST_PORT`.
+  The address that your apps send data to, such as `https://ingest.example.com`, with `https://` or `http://` and without a slash at the end. The Connect page shows it. Without it, the page uses the address of the web app with `INGEST_PORT`.
 </Field>
 
 ## People
@@ -45,7 +47,7 @@ docker compose up -d
 ## Data
 
 <Field name="INGEST_MEMORY_MB" default="256" type="number">
-  How much data, in MB, may wait in memory while the database is down or busy. With more, the receiver survives a longer outage. The process itself needs more than this: up to 480 MB while it waits for the database at the default, and up to 830 MB under high load.
+  How much data, in MB, may wait in memory while the database is down or busy. At least 32. With more, the receiver survives a longer outage. The process itself needs more than this: up to 480 MB while it waits for the database at the default, and up to 830 MB under high load.
 </Field>
 
 How long data is kept is not a variable. The person who installed Vittas changes it in the web app, at [**Server settings > Storage**](/docs/self-hosting/storage).
@@ -53,7 +55,7 @@ How long data is kept is not a variable. The person who installed Vittas changes
 ## Other
 
 <Field name="TZ" default="UTC" type="string">
-  The time zone of alert messages, such as `Asia/Bangkok`. The web app always uses the time zone of the person who looks at it.
+  The time zone of alert messages, by its name, such as `Asia/Bangkok` and not `GMT+7`. The web app always uses the time zone of the person who looks at it.
 </Field>
 
 <Field name="VITTAS_SECRET" type="string">

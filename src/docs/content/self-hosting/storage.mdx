@@ -3,7 +3,7 @@ title: "Choose how long data is kept"
 description: "See what takes the space on your disk, choose how many days of requests, logs and metrics Vittas keeps, set a size limit, and estimate your needs."
 ---
 
-Vittas deletes old data by itself, so your disk never fills up with it. By default, requests, traces, errors and logs stay for 30 days and metrics for 90, and all of them together take at most half of the disk.
+Vittas deletes old data by itself, so it never fills up your disk. By default, requests, traces, errors and logs stay for 30 days and metrics for 90, and all of them together take at most half of the disk.
 
 The person who installed Vittas changes this at **Server settings > Storage**, in the account menu. It counts for every organization on the installation, and needs no restart.
 
@@ -45,10 +45,21 @@ Days can be from 1 to 3,650. Before Vittas saves a change that deletes something
 
 - **The oldest whole days go first.** Days are in UTC, and the current day always stays.
 - **Above the size limit, every kind of data loses its oldest day** until the rest fits. So requests, logs and metrics all go back equally far.
-- **It takes a few minutes.** Vittas checks every 10 minutes, and the disk is free about 8 minutes after that.
+- **It takes a minute.** Vittas checks every minute, and the space is free right after that.
 - **Data from [an import](/docs/self-hosting/export-and-import) counts as new** from the day of the import, however old it is.
 
 These stay forever, because they hardly grow: accounts, projects, issues, alert rules, settings, the usage of each day, and the versions of your services.
+
+## When the disk gets full
+
+Other programs use the same disk, so it can fill up although Vittas stays below its limit. Vittas looks at the free space every minute too.
+
+| Free | What happens |
+| --- | --- |
+| Less than 3 GB | The oldest days go earlier than your settings say, until 3 GB are free. The last 3 days never go for this |
+| Less than 1 GB | Nothing new is stored, and a red bar on every page says so. Your apps are asked to send again later. The pages, the settings and deleting still work |
+
+Storing goes on by itself once there is space. The Storage page says for 30 days what had to go early.
 
 ## How much disk you need
 

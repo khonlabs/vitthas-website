@@ -21,10 +21,11 @@ The three addresses follow the OpenTelemetry protocol (OTLP) over HTTP, so any O
 
 - **Format:** `application/x-protobuf` or `application/json`.
 - **Compression:** `content-encoding: gzip`, or none.
-- **Size:** at most 16 MB for each request, before and after decompression, and at most 50,000 items.
+- **Size:** at most 16 MB for each request, before and after decompression, and at most 50,000 items. What it becomes in the database can take 64 MB.
 - **Age:** data older than 7 days or more than 1 hour in the future is refused. The answer says how many items were.
 - **Long texts** are cut: messages at 8,192 characters, stack traces at 32,768, and names at 256.
 - **Sent twice:** the same bytes count once, so sending again is safe.
+- **Sums that can go down** have to be cumulative. Those with delta temporality are refused, because nobody could tell the value after one is lost.
 
 ```sh
 curl -i https://ingest.example.com/v1/traces \
@@ -72,7 +73,7 @@ curl -i https://ingest.example.com/v1/traces \
 <Tabs>
 
 ```sh curl
-curl --fail-with-body https://ingest.example.com/v1/deploys \
+curl --fail-with-body --retry 5 https://ingest.example.com/v1/deploys \
   -H "x-vittas-key: $VITTAS_API_KEY" \
   -H "content-type: application/json" \
   -d '{
@@ -111,7 +112,7 @@ The answer is `204` without a body. There is a ready step for GitHub Actions in 
 
 | Request | Answer |
 | --- | --- |
-| `GET /health` | `{"status":"ok"}` when the receiver runs. Needs no key |
+| `GET /health` | `{"status":"ok"}` when the receiver runs. Needs no key. The web app has [an address of its own](/docs/self-hosting/installation#watch-it-from-outside) |
 | `GET /sdk/vittas-elysia-SDK_VERSION.tgz` | The npm package of an SDK. Also for `nestjs`, `hono`, `express`, `fastify`, `koa`, `nextjs` and `tanstack-start`, and every older version |
 | `GET /sdk/python/vittas-SDK_VERSION-py3-none-any.whl` | The [SDK for Python](/docs/sdks/fastapi), and every older version |
 | `/sdk/go` | The SDK for Go. The address works as a [Go module proxy](/docs/sdks/go#install), so it goes into `GOPROXY` |
@@ -129,10 +130,10 @@ None of the addresses for SDKs needs a key.
 | `204` | The deploy was saved | Nothing |
 | `400` | The body can't be read | Check the content type and the compression |
 | `401` | The API key is missing, wrong or revoked | Create a new one on **Settings > API keys** |
-| `413` | The request is larger than 16 MB, or has more than 50,000 items | Send smaller batches |
+| `413` | The request is larger than 16 MB, has more than 50,000 items, or takes more than 64 MB in the database | Send smaller batches |
 | `415` | The compression isn't gzip | Use gzip, or none |
 | `422` | A field of the deploy is missing or too long, or the service runs in several environments | Read the answer, which says what is wrong |
-| `503` | Too much is waiting, or the key can't be checked right now | Send again after the seconds in `retry-after`. The Vittas SDKs and OpenTelemetry exporters do this by themselves |
+| `503` | Too much is waiting, from all projects or from yours alone, or the key can't be checked right now | Send again after the seconds in `retry-after`. The Vittas SDKs and OpenTelemetry exporters do this by themselves |
 
 ## Reading data
 

@@ -1,6 +1,6 @@
 ---
 title: "Know when your app stops answering"
-description: "Let Vittas call an address of your app every minute, see when it was down in the last 7 days, and get a message as soon as it stops answering."
+description: "Let Vittas call an address of your app every minute, see when it was down in the last 7 days, and get a message when it stops answering."
 ---
 
 Everything else in Vittas comes from your app, and an app that is down says nothing. On the **Uptime** page, Vittas calls an address of your app again and again, and keeps whether it answered and how long that took.
@@ -35,7 +35,11 @@ You need to be an owner or admin of the project's organization.
 
 | What you see | Meaning |
 | --- | --- |
-| **Up**, **Down** or **Waiting** | The result of the latest check. Waiting means that there was none yet |
+| **Up** | The latest check got a good answer |
+| **Failing** | The latest check failed. The next one comes 30 seconds after it started and decides |
+| **Down** | That one failed too. The outage counts from the first of the two |
+| **Waiting** | There was no check yet |
+| **Unknown** | Vittas was stopped or had no network, so nobody knows |
 | Answered in 48 ms | How long the latest check took, or why it failed and since when |
 | The strip | The last 24 hours in half hours. A red, taller bar has at least one failed check |
 | The percentage | The share of checks that worked in the last 7 days. It is rounded down, so 100% means that not one failed |
@@ -45,8 +49,12 @@ When an address is down, the headline of the [Overview](/docs/observe/overview) 
 ## What counts as up
 
 - The address answers with a **2xx status within 10 seconds**. Redirects are followed.
-- A check that fails is **tried again after 3 seconds**. Only when that fails too does it count as down.
+- **Only a second failed check means down.** An app that restarts within half a minute wakes up nobody. The failed check still counts in the percentage, because your users noticed it too.
 - Every check opens a new connection, so an expired certificate or a wrong DNS entry shows up as well.
+
+With a check every minute, the message about an outage comes between 1 and 2.5 minutes after your app went down.
+
+**When Vittas itself is offline, your app doesn't count as down.** If an address can't be reached at all, Vittas first tries to connect to other places that it knows, such as your email server, your webhooks and your other addresses. It saves the failure only when one of them can be reached, or when there is nothing to compare with.
 
 The checks call your app with the user agent `Vittas uptime check`. The results stay for 7 days. Time when Vittas itself was off shows as not checked, not as down.
 

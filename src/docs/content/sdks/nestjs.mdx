@@ -215,6 +215,19 @@ VittasModule.forRoot({
 
 The [SDK reference](/docs/reference/sdk) lists every option.
 
+## Errors that show your own code
+
+With `nest build`, errors already show your own files and functions. With `sourceMap` in `tsconfig.json`, their lines are right too.
+
+A bundler puts your app into one file, so it needs source maps, with the `.map` files next to the `.js` files on your server:
+
+| Build | What turns them on |
+| --- | --- |
+| `nest build --webpack` | `devtool: 'source-map'` in `webpack.config.js` |
+| `bun build` | `--sourcemap=linked`, and `--keep-names` next to `--minify` |
+
+[Better stack traces](/docs/observe/errors#better-stack-traces) has more about them.
+
 ## Next steps
 
 <Cards>

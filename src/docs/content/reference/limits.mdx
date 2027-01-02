@@ -9,11 +9,11 @@ This page collects the numbers that are fixed or have a maximum, and what Vittas
 
 | What | Limit |
 | --- | --- |
-| One request to the receiver | 16 MB, and 50,000 items |
+| One request to the receiver | 16 MB, 50,000 items, and 64 MB of what it becomes in the database |
 | Age of data | Not older than 7 days, and not more than 1 hour in the future |
 | Data that waits while the database is down | 256 MB. Change it with [`INGEST_MEMORY_MB`](/docs/self-hosting/configuration#data) |
 | Text of a message, a stack trace and a name | 8,192, 32,768 and 256 characters |
-| Length of a request that is measured in one piece | 60 seconds. A longer one is cut into parts |
+| Length of a request that is measured in one piece | 60 seconds. A longer one is cut into parts, and errors in it can lack their route |
 | Protocols | OTLP over HTTP, as protobuf or JSON. No gRPC |
 
 In our test, one receiver took 3,000 traces per second with the default settings. Each trace had about 15 steps. The receiver had one processor, and so had ClickHouse.
@@ -36,6 +36,7 @@ The person who installed Vittas changes the first three on [**Server settings > 
 | --- | --- |
 | Time range | 1 minute to 1 year |
 | Groups in a comparison | 5 lines in the chart, 100 in the table |
+| Routes in the list | 100. The search finds the others |
 | Metrics on the page | 500 |
 | Lines of a metric | 5 |
 | [Environments](/docs/manage/environments) to choose from | Those with a request in the last 30 days |
@@ -53,10 +54,11 @@ The person who installed Vittas changes the first three on [**Server settings > 
 | Window | 15, 30 or 60 minutes |
 | Time for a webhook to answer | 15 seconds |
 | Tries for one message | 30, over more than 2 hours |
-| Errors in one message to a webhook | 50 |
+| Issues in one message to a webhook | 50 |
 | Test messages of one person | 30 an hour, 10 of them to the same address |
+| Addresses to check | 200 for each organization |
 | How often an address is checked | Every 1, 5 or 15 minutes |
-| Time for an address to answer | 10 seconds, then one more try after 3 seconds |
+| Time for an address to answer | 10 seconds. A second check after 30 seconds decides whether it is down |
 
 ## AI
 
@@ -65,7 +67,7 @@ The person who installed Vittas changes the first three on [**Server settings > 
 | Explanations at the same time | 3 for each organization |
 | Time for one explanation | 10 minutes |
 | Rows in one answer to an assistant | 50 |
-| Steps of a trace for an assistant | 150 |
+| Length of one answer to an assistant | 40,000 characters |
 
 ## Not supported yet
 

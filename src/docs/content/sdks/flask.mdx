@@ -171,14 +171,14 @@ When the input is wrong, the step says which fields broke a rule. The value that
 
 ### WebSockets
 
-A WebSocket stays open long after its request, so each message is a trace of its own:
+A WebSocket can stay open for hours, so each message is a trace of its own:
 
 | What | The name of its trace |
 | --- | --- |
 | A message to a Flask-Sock route | The route, such as `WS /chat/<room> message` |
 | An event of Flask-SocketIO | The namespace and the event, such as `WS /orders add` |
 
-The request that opens a socket of Flask-Sock ends with 101, and closing it is a trace too, such as `WS /chat/<room> close`. The polling requests of Flask-SocketIO are left out.
+The request that opens a socket of Flask-Sock has the status 101 and [lasts as long as the connection](/docs/observe/requests#answers-that-stay-open). Closing it is a trace too, such as `WS /chat/<room> close`. The polling requests of Flask-SocketIO are left out.
 
 ## Show your services
 

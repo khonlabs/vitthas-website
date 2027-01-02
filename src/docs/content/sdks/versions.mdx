@@ -87,7 +87,7 @@ jq -n \
   --arg author "$(git log -1 --format=%an)" \
   --arg files "$(git diff --name-only HEAD~1 HEAD | head -n 500)" \
   '{service: "my-api", $version, $commit, $message, $author, filesChanged: ($files | split("\n"))}' |
-  curl --fail-with-body https://ingest.example.com/v1/deploys -d @- \
+  curl --fail-with-body --retry 5 https://ingest.example.com/v1/deploys -d @- \
     -H "x-vittas-key: $VITTAS_API_KEY" -H "content-type: application/json"
 ```
 
@@ -106,7 +106,7 @@ jq -n \
       --arg author "$(git log -1 --format=%an)" \
       --arg files "$(git diff --name-only HEAD~1 HEAD | head -n 500)" \
       '{service: "my-api", $version, $commit, $message, $author, filesChanged: ($files | split("\n"))}' |
-      curl --fail-with-body https://ingest.example.com/v1/deploys -d @- \
+      curl --fail-with-body --retry 5 https://ingest.example.com/v1/deploys -d @- \
         -H "x-vittas-key: $VITTAS_API_KEY" -H "content-type: application/json"
 ```
 

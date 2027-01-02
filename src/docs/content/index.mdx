@@ -8,7 +8,7 @@ Vittas tells you why your backend broke. It receives traces, logs and metrics ov
 <Screenshot
   name="overview"
   height={1000}
-  alt="The Overview page of a sample shop. The headline says that POST /orders fails 20% of requests and GET /orders is 5.5 times slower since the deploy of orders-api v2.14.0"
+  alt="The Overview page of a sample shop. The headline says that POST /orders fails 22% of requests and GET /orders is 9 times slower since the deploy of orders-api v2.14.0"
   caption="The Overview of the sample shop, after a deploy that went wrong"
 />
 
@@ -41,7 +41,7 @@ Then open `http://localhost:4319`:
   </Card>
 
   <Card title="Get problems found for you" href="/docs/observe/issues">
-    New errors, slower routes, more failures and repeated queries, each with the evidence behind it.
+    New errors, slower routes, more failures, repeated queries and slow external services, each with the evidence behind it.
   </Card>
 
   <Card title="Know which deploy did it" href="/docs/observe/deploys">
@@ -53,7 +53,7 @@ Then open `http://localhost:4319`:
   </Card>
 
   <Card title="Get alerts where you work" href="/docs/alerts/rules">
-    Slack, Discord, Google Chat, your own webhook, or email.
+    A message in Slack, Discord, Google Chat, your own webhook or email when something new breaks.
   </Card>
 
   <Card title="Know when your app is down" href="/docs/observe/uptime">

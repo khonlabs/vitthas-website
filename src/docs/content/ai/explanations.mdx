@@ -46,6 +46,7 @@ Each organization brings its own API key. You need to be an owner or admin.
 
 Open an issue and press **Explain this issue**. You can leave the page while it works. You get:
 
+- **Where the cause is**: the deploy, something that your app depends on, your app's own code or data, or that nobody can tell from the evidence
 - A **summary** of the likely cause
 - **Why it happens**, as claims that each link to their evidence
 - **What to do next**
@@ -62,11 +63,13 @@ Nothing is sent until someone asks, and then only the evidence of that one issue
 | Names of routes, services, files and functions | Whole traces |
 | Measurements | Your source code |
 | Queries without their values | Values in queries |
-| Error messages, without emails, IPs, IDs, phone and card numbers | API keys of your projects |
+| Error messages and, for an error, the last 10 lines of the log before it | API keys of your projects |
 | Commit messages and names of changed files | The name of who deployed |
 
+Emails, IPs, IDs, internet addresses, quoted text, and phone and card numbers are taken out of messages and logs first.
+
 <Warning>
-  A name that your app writes into an error message, such as the name of a person, is sent as part of the message. Vittas can't recognize it.
+  A name that your app writes into an error message or a log, such as the name of a person, is sent as part of the text. Vittas can't recognize it.
 </Warning>
 
 ## How the answer is checked
@@ -75,9 +78,12 @@ AI models sometimes invent things. Before you see an answer, ordinary code goes 
 
 - Every claim has to name the evidence it comes from, and that evidence has to exist.
 - Every number and name in a claim has to be in that evidence. A number that is written as a word fails too, because it can't be compared.
+- What contradicts the evidence fails, such as a value from before the deploy that is called the one after it, or a rise that is called a fall.
+- A deploy can only be the cause when Vittas itself found it [suspicious](/docs/observe/issues#read-an-issue).
+- A next step never has a command to run, and never gives up protection, such as the check of a certificate. A version or package in it has to come from what Vittas measured. That an error message or a log names it isn't enough, because anyone can write there.
 - What fails is left out. If nothing is left, Vittas asks the model once more, and then says that it couldn't explain the issue.
 
-This catches wrong numbers and names. It can't catch a wrong conclusion from right numbers, so open the evidence before you change anything.
+This catches wrong numbers and names. It can miss a wrong conclusion from right numbers, above all when the model puts it in words that nobody has thought of yet. So open the evidence before you change anything.
 
 <Note>
   The checks were measured with a small model on 15 issues. Large models have not been measured yet.

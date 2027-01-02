@@ -1,6 +1,6 @@
 ---
 title: "MCP tools for AI assistants"
-description: "The 13 read-only tools that Vittas gives to AI assistants over MCP, with their inputs, time ranges, limits, and how signing in with OAuth works."
+description: "The 15 read-only tools that Vittas gives to AI assistants over MCP, with their inputs, time ranges, limits, and how signing in with OAuth works."
 ---
 
 Vittas is an MCP server at `/mcp` on the address of the web app. AI assistants use these tools for you after you [connect them](/docs/ai/assistants). You don't call them yourself, but the list tells you what an assistant can and can't find out.
@@ -14,13 +14,13 @@ Every tool only reads. An assistant sees the projects of the organizations you c
 | Tool | What it returns | Inputs |
 | --- | --- | --- |
 | `list_projects` | The projects it can read, with their organization, services and environments | None |
-| `get_overview` | Requests, response times and failure rate, compared with the period before, and the routes that a deploy made worse | `project`, `range`, `environment`, `service` |
+| `get_overview` | How the project is doing right now, in the same words as the [Overview](/docs/observe/overview#what-the-headline-says). Then requests, response times and failure rate, compared with the period before, and the routes that a deploy made worse | `project`, `range`, `environment`, `service` |
 
 ### Issues and deploys
 
 | Tool | What it returns | Inputs |
 | --- | --- | --- |
-| `list_issues` | What Vittas found to be wrong, most recently seen first | `project`, `environment`, `service`, `status` (`open`), `kind` |
+| `list_issues` | What Vittas found to be wrong, most recently seen first, and errors that the app handled last. Each has its route, what an error [did](/docs/observe/errors#what-an-error-did), and how often it happened in the last day | `project`, `environment`, `service`, `status` (`open`, `background`, `resolved` or `ignored`), `kind`, `limit`, `page` |
 | `get_issue` | The evidence, suspected deploy and AI explanation of one issue. For an error also its stack trace, where it happens, the other environments that have it, and the logs right before it | `project`, `issue` |
 | `list_deploys` | Deploys of the last 7 days, with what changed after each, and how many there were | `project`, `environment`, `service` |
 | `get_deploy` | One deploy with its commit, changed files, and every route before and after | `project`, `deploy` |
@@ -29,18 +29,25 @@ Every tool only reads. An assistant sees the projects of the organizations you c
 
 | Tool | What it returns | Inputs |
 | --- | --- | --- |
-| `list_routes` | Routes and jobs with calls, p50, p95, failure rate and time in each layer | `project`, `range`, `environment`, `service`, `sort` (`p95`, `count` or `errorRate`) |
+| `list_routes` | Routes and jobs with calls, p50, p95, failure rate and time in each layer | `project`, `range`, `environment`, `service`, `q`, `method` (`JOB` for jobs), `list` (`routes`, `internal` or `healthChecks`), `sort` (`p95`, `count` or `errorRate`) |
 | `get_route` | One route with its slowest and latest failed requests | `project`, `range`, `environment`, `route` |
-| `search_requests` | Single requests that match | `project`, `range`, `environment`, `service`, `q`, `status` (`ok`, `4xx` or `error`), `route`, `min`, `sort` (`time` or `duration`), `page` |
+| `search_requests` | Single requests that match | `project`, `range`, `environment`, `service`, `q`, `method`, `status` (`ok`, `4xx` or `error`), `route`, `min`, `sort` (`time` or `duration`), `limit`, `page` |
 | `get_trace` | Every step of one request with its layer, duration, query and error, what the app wrote to its log meanwhile, what its code counted or timed, and how much memory and processor the processes used at that time | `project`, `trace` |
 
 ### Logs and metrics
 
 | Tool | What it returns | Inputs |
 | --- | --- | --- |
-| `search_logs` | Lines of the logs, latest first. `q` is a part of the text or a whole trace ID | `project`, `range`, `environment`, `service`, `q`, `level`, `page` |
+| `search_logs` | Lines of the logs, latest first. `q` is a part of the text or a whole trace ID | `project`, `range`, `environment`, `service`, `q`, `level`, `limit`, `page` |
 | `list_metrics` | Every metric with one value for the period, and how many there are | `project`, `range`, `environment`, `service` |
 | `get_metric` | One metric over time, with the deploys of that time and the requests behind its values | `project`, `range`, `environment`, `service`, `metric`, `by` |
+
+### Alerts and uptime
+
+| Tool | What it returns | Inputs |
+| --- | --- | --- |
+| `list_alerts` | When a rule about the failure rate, the response time or uptime went off, and what its message said. New issues are in `list_issues` | `project`, `range` |
+| `list_uptime` | The addresses that Vittas checks without their query strings, whether each one is up, and when checks failed in the last 24 hours | `project` |
 
 ## Time ranges
 
@@ -56,8 +63,9 @@ Every tool only reads. An assistant sees the projects of the organizations you c
 
 ## Limits
 
-- A list has at most 50 rows. `page` gets the next ones where a tool has it.
-- A trace has at most 150 steps. Repeated queries are shown as one.
+- A list has at most 50 rows, or fewer with `limit`. `page` gets the next ones where a tool has it. For requests and logs, it is the `next` of the answer before.
+- An answer has at most 40,000 characters. What doesn't fit is left out, and the answer says how much.
+- A long trace keeps the steps that failed or took the most time. Repeated queries are shown as one.
 - Durations are in milliseconds, and failure rates go from 0 to 1.
 
 ## Signing in

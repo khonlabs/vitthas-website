@@ -12,7 +12,7 @@ Every SDK sends these. PHP is the exception for the last two, because it has no 
 | In Vittas | Name | What it says |
 | --- | --- | --- |
 | Memory | `process.memory.usage` | Memory that the process holds. In PHP-FPM, all processes of the pool together |
-| Processor use | `process.cpu.utilization` | Share of all processors of the machine |
+| Processor use | `process.cpu.utilization` | Share of the processors that the process may use. A limit of its container counts. At 100% it is short of them, and one busy thread on 4 processors is 25% |
 | Database connections | `db.client.connection.count` | Connections that are busy with a query or a transaction |
 | Waiting for a connection | `db.client.connection.pending_requests` | Queries that wait until a connection is free |
 

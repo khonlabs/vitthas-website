@@ -42,41 +42,67 @@ Any other address gets the whole alert as JSON, so you can open a ticket, page s
 
 ```json
 {
-  "text": "Slow product page: Response time above 300 ms\n...",
-  "url": "https://vittas.example.com/requests?project=shop&environment=production&measure=p95",
-  "event": "firing",
+  "text": "New issues: TypeError: Cannot read properties of undefined (reading 'price')\n...",
+  "url": "https://vittas.example.com/errors/9d2c41f07ab35e88?project=shop&environment=production",
+  "event": "newIssues",
   "test": false,
   "project": { "slug": "shop", "name": "Shop" },
   "rule": {
-    "name": "Slow product page",
-    "metric": "p95",
-    "environment": "production",
-    "routeId": null,
+    "name": "New issues",
     "route": null,
-    "threshold": 300,
-    "windowMinutes": 15
+    "condition": {
+      "metric": "newIssue",
+      "kinds": ["error", "error_rate_regression"],
+      "environment": "production",
+      "routeId": null
+    }
   },
-  "incident": { "start": 1798221480000, "end": null, "peak": 605 },
-  "deploys": [
+  "total": 1,
+  "issues": [
     {
-      "id": "01a2ae5b-ad4d-71a5-b06e-6f2da6919a08",
+      "id": "01a2ae60-1c2f-7f3a-9b1e-5d0c7a9e4b21",
+      "kind": "error",
+      "fingerprint": "9d2c41f07ab35e88",
+      "title": "TypeError: Cannot read properties of undefined (reading 'price')",
       "service": "orders-api",
       "environment": "production",
-      "version": "v2.14.0",
-      "previousVersion": "v2.13.2",
-      "ts": 1798221000000,
-      "message": "Show stock on the product page",
-      "author": "Dana"
+      "route": "POST /orders",
+      "impact": "failed",
+      "times": 12,
+      "firstSeen": 1798875240000,
+      "reopenedAt": null,
+      "worsenedAt": null,
+      "suspectDeploy": {
+        "id": "01a2ae5b-ad4d-71a5-b06e-6f2da6919a08",
+        "service": "orders-api",
+        "environment": "production",
+        "version": "v2.14.0",
+        "previousVersion": "v2.13.2",
+        "ts": 1798874700000,
+        "message": "Show stock on the product page",
+        "author": "Dana"
+      }
     }
-  ],
-  "errors": []
+  ]
 }
 ```
 
-It also has the routes with the most slow or failed requests, which this example leaves out. The [webhook reference](/docs/reference/webhooks) explains every field. Your server has to:
+Each issue also has its `evidence`, such as the stack trace, which this example leaves out. Alerts about a limit have other fields. The [webhook reference](/docs/reference/webhooks) explains all of them.
+
+`event` says what happened:
+
+| `event` | Meaning |
+| --- | --- |
+| `newIssues` | Vittas found new issues, or some came back |
+| `firing` | A value went above its limit, or an address is down |
+| `recovered` | It is back to normal |
+| `usage` | A [monthly limit](/docs/manage/usage#set-a-monthly-limit) gets close |
+
+Your server has to:
 
 1. **Answer with a 2xx status within 15 seconds.** Do slow work afterwards.
-2. **Remember the `webhook-id` header.** It stays the same when Vittas sends a message again, so skip the ones you have handled.
+2. **Not answer with 400, 413, 415 or 422**, unless it will never want this message. Vittas doesn't send it again after one of these.
+3. **Remember the `webhook-id` header.** It stays the same when Vittas sends a message again, so skip the ones you have handled.
 
 ```ts
 const handled = new Set<string>()
@@ -89,7 +115,8 @@ Bun.serve({
     handled.add(id)
 
     const alert = await request.json()
-    if (alert.event === 'firing' && !alert.test) openTicket(alert.text, alert.url)
+    const isNews = alert.event === 'newIssues' || alert.event === 'firing'
+    if (isNews && !alert.test) openTicket(alert.text, alert.url)
     return new Response('ok')
   },
 })

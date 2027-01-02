@@ -16,20 +16,40 @@ The **Overview** is the first page you see in a project. It answers one question
 
 <Steps>
   <Step title="The headline">
-    One sentence says what matters most: an address that [doesn't answer](/docs/observe/uptime), an alert that is firing, or a route that fails more often or got slower since the last deploy. When nothing is wrong, it says so.
+    One sentence says how your project is doing right now, whatever period you look at. [What it can say](#what-the-headline-says) is below.
   </Step>
   <Step title="Four numbers">
-    Requests, failure rate, response time and data transfer, each with a small chart of the period. The first three are compared with the period before, when there is data from its start. Click one to open [Requests](/docs/observe/requests) on that number.
+    Requests, failure rate, response time and data transfer, each with a small chart of the period. A difference to the period before only shows when it is more than chance. Click a number to open [Requests](/docs/observe/requests) on it.
   </Step>
   <Step title="Needs attention">
-    The open issues that Vittas found by itself, under the deploy that probably started them. Open one to see its [evidence](/docs/observe/issues). This part is missing when there are none.
+    The open issues that Vittas found by itself. Those that started with a deploy are together under it. Open one to see its [evidence](/docs/observe/issues). This part is missing when there are none.
   </Step>
-  <Step title="The service map">
-    Your services, the databases they use, and which one calls which.
+  <Step title="Services">
+    A map of your services, the databases they use, and which one calls which.
   </Step>
 </Steps>
 
-The numbers leave out [health checks](/docs/manage/health-checks), because nobody waits for them. A note says how many there were.
+The numbers are about requests. They leave out [background jobs](/docs/sdks/services-and-jobs#background-jobs) and [health checks](/docs/manage/health-checks), because nobody waits for them. A note says how many there were, with links to them.
+
+## What the headline says
+
+When several things are wrong, you see the worst one:
+
+1. An address [doesn't answer](/docs/observe/uptime)
+2. All or most requests are failing
+3. Nothing comes in, although your app usually gets requests at this time
+4. A route fails more often or got slower since a deploy, and still does
+5. Some requests are failing, which means more than 5%
+6. There are open issues
+7. An [alert](/docs/alerts/rules) is firing
+
+**Everything looks fine** only shows when Vittas looked for all of these and found none. When it can't tell, it says that instead, such as **1 of 3 requests failed** when there were too few to be sure, or **Not checked since** when a part of Vittas doesn't run, or has no network to check your addresses.
+
+Failures are counted up to an hour back, until chance can't explain them anymore. An app with many requests is judged by its last minute, and one with few by its last hour. Requests and background jobs are judged apart.
+
+**An app that goes silent** is only missed when that is unusual. Vittas compares with the same time on each day of the last 8 weeks. An app that gets requests all day, every day, is missed after 5 minutes. One that nobody uses on Sundays stays quiet on Sundays. In the first weeks it takes days of silence, because nobody knows yet what is normal.
+
+The list of all projects, the project menu and your [AI assistant](/docs/ai/assistants) say the same as the headline.
 
 ## The service map
 

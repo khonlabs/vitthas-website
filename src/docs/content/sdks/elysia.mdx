@@ -210,6 +210,10 @@ const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
 
 It works with every server that is built on `graphql`, such as Apollo Server and GraphQL Yoga. [More about GraphQL](/docs/sdks/services-and-jobs#graphql).
 
+## Errors that show your own code
+
+If you build your app into one file, turn on source maps and put the `.map` files next to the `.js` files on your server. An error then shows the file, line and function that you wrote, and stays the same issue after the next deploy. [Each bundler has its own flag](/docs/observe/errors#better-stack-traces). Without a bundler you need nothing.
+
 ## With @elysiajs/opentelemetry
 
 That plugin reads the same `OTEL_EXPORTER_OTLP_*` variables. It then sends its own steps to Vittas too, and every request counts twice. Remove it, or give it an exporter with another address.
@@ -218,7 +222,7 @@ That plugin reads the same `OTEL_EXPORTER_OTLP_*` variables. It then sends its o
 
 - **An answer that breaks its own response schema is an error of your app**, although Elysia answers 422 as if the caller made it.
 - **Bun no longer answers constant routes by itself** while the SDK is on, as with any other hook in your app. They lose the `ETag` header that Bun adds, and `304` answers with it.
-- **On Bun, the time of a `ReadableStream` that your app made itself ends when the handler returns**, because Bun doesn't say when it has sent it.
+- **On Bun, a request that is answered with a file ends when the handler returns**, because Bun doesn't say when it has sent it.
 - **The size of a stream or file is unknown on Bun**, unless your app sets `content-length`. The [data transfer](/docs/observe/requests#data-transfer) chart says for how many requests it knows the size.
 
 ## Next steps

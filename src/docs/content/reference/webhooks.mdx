@@ -1,9 +1,16 @@
 ---
 title: "Fields of the webhook messages"
-description: "Every field that Vittas sends to your own webhook when an alert fires, ends or a monthly limit gets close, and how it sends a failed message again."
+description: "Every field that Vittas sends to your own webhook about new issues, limits, uptime and a monthly limit, and how it sends a failed message again."
 ---
 
-Vittas posts JSON to any [webhook](/docs/alerts/webhooks) that isn't Slack, Discord or Google Chat. There are two kinds of messages, for alerts and for a monthly limit. Look at `event` to tell them apart.
+Vittas posts JSON to any [webhook](/docs/alerts/webhooks) that isn't Slack, Discord or Google Chat. Look at `event` to tell the messages apart.
+
+| `event` | Sent when |
+| --- | --- |
+| [`newIssues`](#new-issues) | A rule about new issues has something to tell |
+| [`firing`](#a-limit-or-an-address) | A value went above its limit, or an address is down |
+| [`recovered`](#a-limit-or-an-address) | It is back to normal |
+| [`usage`](#a-monthly-limit) | An organization gets close to its monthly limit |
 
 ## The request
 
@@ -18,67 +25,16 @@ webhook-id: 01a2ae5b-ad4d-71a5-b06e-6f2da6919a08
 - `webhook-id` stays the same when a message is sent again. Keep the IDs you have handled, and skip a message you know.
 - Redirects are not followed.
 
-## An alert
+## What every alert has
 
-```json
-{
-  "text": "Slow requests: Response time above 300 ms\n...",
-  "url": "https://vittas.example.com/requests?project=shop&environment=production&measure=p95",
-  "event": "firing",
-  "test": false,
-  "project": { "slug": "shop", "name": "Shop" },
-  "rule": {
-    "name": "Slow requests",
-    "metric": "p95",
-    "environment": "production",
-    "routeId": null,
-    "route": null,
-    "threshold": 300,
-    "windowMinutes": 15
-  },
-  "incident": { "start": 1798441014369, "end": null, "peak": 512 },
-  "deploys": [
-    {
-      "id": "01a2bb72-9d31-7c1a-8e0b-2f4c5a6d7e80",
-      "service": "shop-api",
-      "environment": "production",
-      "version": "1.4.0",
-      "previousVersion": "1.3.2",
-      "ts": 1798440534369,
-      "message": "Show related products",
-      "author": null
-    }
-  ],
-  "errors": [],
-  "traffic": {
-    "series": [
-      { "ts": 1798441134369, "value": 451 },
-      { "ts": 1798441254369, "value": 512 }
-    ],
-    "requests": 1240,
-    "affected": 132,
-    "routes": [
-      {
-        "id": "1a70d9ef270290f9",
-        "name": "GET /products",
-        "service": "shop-api",
-        "requests": 420,
-        "affected": 118,
-        "value": 812
-      }
-    ]
-  }
-}
-```
+These fields are in messages with `newIssues`, `firing` and `recovered`. Every point in time is in milliseconds since 1970.
 
-Every point in time is in milliseconds since 1970.
-
-<Field name="event" type='"firing" | "recovered"'>
-  `firing` when the value went above the limit, and `recovered` when it is back to normal.
+<Field name="event" type='"newIssues" | "firing" | "recovered"'>
+  What happened.
 </Field>
 
 <Field name="test" type="boolean">
-  `true` when someone pressed **Send a test**. The numbers are examples then.
+  `true` when someone pressed **Send a test**. The issue in it is an example then.
 </Field>
 
 <Field name="text" type="string">
@@ -99,76 +55,235 @@ Every point in time is in milliseconds since 1970.
       The name of the rule.
     </Field>
 
-    <Field name="metric" type='"p95" | "errorRate" | "newError" | "down"'>
-      What it watches: the response time, the failure rate, new errors or uptime.
-    </Field>
-
-    <Field name="threshold" type="number">
-      The limit: milliseconds for `p95`, percent for `errorRate`, a count for `newError`, and always `1` for `down`.
-    </Field>
-
-    <Field name="windowMinutes" type="15 | 30 | 60">
-      How many minutes it looks at. It has no meaning for `down`.
-    </Field>
-
-    <Field name="environment" type="string | null">
-      The [environment](/docs/manage/environments) that it watches. `null` for all of them together, and always for `down`.
-    </Field>
-
     <Field name="route" type="string | null">
-      Such as `GET /orders`. `null` for all routes.
+      The route that it watches, such as `GET /orders`. `null` for all routes.
     </Field>
 
-    <Field name="routeId" type="string | null">
-      The ID of that route in Vittas.
+    <Field name="condition.metric" type='"newIssue" | "errorRate" | "p95" | "down"'>
+      What it watches: new issues, the failure rate, the response time or uptime. A rule about uptime has no other fields in `condition`.
+    </Field>
+
+    <Field name="condition.environment" type="string | null">
+      The [environment](/docs/manage/environments) that it watches. `null` for all of them together.
+    </Field>
+
+    <Field name="condition.routeId" type="string | null">
+      The ID of the route in Vittas.
+    </Field>
+
+    <Field name="condition.kinds" type="string[]">
+      Only for `newIssue`. The [kinds of issues](#kinds) that it tells about.
+    </Field>
+
+    <Field name="condition.threshold" type="number">
+      Only for `errorRate`, in percent, and for `p95`, in milliseconds.
+    </Field>
+
+    <Field name="condition.windowMinutes" type="15 | 30 | 60">
+      Only for `errorRate` and `p95`. How many minutes it looks at.
     </Field>
   </Accordion>
 </Field>
+
+## New issues
+
+```json
+{
+  "text": "New issues: TypeError: Cannot read properties of undefined (reading 'price')\n...",
+  "url": "https://vittas.example.com/errors/9d2c41f07ab35e88?project=shop&environment=production",
+  "event": "newIssues",
+  "test": false,
+  "project": { "slug": "shop", "name": "Shop" },
+  "rule": {
+    "name": "New issues",
+    "route": null,
+    "condition": {
+      "metric": "newIssue",
+      "kinds": ["error", "error_rate_regression", "latency_regression", "repeated_query", "slow_dependency"],
+      "environment": "production",
+      "routeId": null
+    }
+  },
+  "total": 1,
+  "issues": [
+    {
+      "id": "01a2ae60-1c2f-7f3a-9b1e-5d0c7a9e4b21",
+      "kind": "error",
+      "fingerprint": "9d2c41f07ab35e88",
+      "title": "TypeError: Cannot read properties of undefined (reading 'price')",
+      "service": "orders-api",
+      "environment": "production",
+      "route": "POST /orders",
+      "impact": "failed",
+      "times": 12,
+      "firstSeen": 1798875240000,
+      "reopenedAt": null,
+      "worsenedAt": null,
+      "suspectDeploy": {
+        "id": "01a2ae5b-ad4d-71a5-b06e-6f2da6919a08",
+        "service": "orders-api",
+        "environment": "production",
+        "version": "v2.14.0",
+        "previousVersion": "v2.13.2",
+        "ts": 1798874700000,
+        "message": "Show stock on the product page",
+        "author": "Dana"
+      },
+      "evidence": [
+        {
+          "id": "E1",
+          "type": "exception",
+          "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+          "fingerprint": "9d2c41f07ab35e88",
+          "exceptionType": "TypeError",
+          "message": "Cannot read properties of undefined (reading 'price')",
+          "thrownIn": "POST /orders",
+          "count": null,
+          "stack": [{ "fn": "applyDiscount", "file": "src/checkout/pricing.ts", "line": 48, "inApp": true }]
+        }
+      ]
+    }
+  ]
+}
+```
+
+<Field name="total" type="number">
+  How many issues the message is about.
+</Field>
+
+<Field name="issues" type="object[]">
+  The first 50 of them. Those that make requests fail come before those that only make them slower.
+
+  <Accordion title="Fields of an issue">
+    <Field name="id" type="string">
+      The ID of the issue in Vittas.
+    </Field>
+
+    <Field name="kind" type="string">
+      One of the [kinds](#kinds) below.
+    </Field>
+
+    <Field name="title" type="string">
+      What is wrong. For an error, its type and message without the parts that change.
+    </Field>
+
+    <Field name="fingerprint" type="string">
+      What makes it the same issue the next time. For an error, the ID of its [group](/docs/observe/errors#why-different-messages-are-one-error).
+    </Field>
+
+    <Field name="service, environment" type="string">
+      Where it happened.
+    </Field>
+
+    <Field name="route" type="string | null">
+      Such as `POST /orders`. `null` outside a request.
+    </Field>
+
+    <Field name="impact" type='"uncaught" | "failed" | "unknown" | null'>
+      [What an error did](/docs/observe/errors#what-an-error-did): nothing caught it, it failed its request, or Vittas can't tell. `null` for the other kinds.
+    </Field>
+
+    <Field name="times" type="number | null">
+      How often the error happened in the 24 hours before the message. `null` for the other kinds.
+    </Field>
+
+    <Field name="firstSeen" type="number">
+      When it happened for the first time.
+    </Field>
+
+    <Field name="reopenedAt" type="number | null">
+      When it came back after someone resolved it.
+    </Field>
+
+    <Field name="worsenedAt" type="number | null">
+      When requests began to fail because of an error that your app had handled until then.
+    </Field>
+
+    <Field name="suspectDeploy" type="object | null">
+      The deploy that probably caused it, with the [fields of a deploy](#fields-of-a-deploy).
+    </Field>
+
+    <Field name="evidence" type="object[]">
+      What Vittas measured, the same as on the page of the issue. `type` says what it is, such as `exception` with the `stack` of an error, or `metric` with a value before and after.
+    </Field>
+  </Accordion>
+</Field>
+
+### Kinds
+
+| `kind` | On the screen |
+| --- | --- |
+| `error` | Error |
+| `error_rate_regression` | More failures |
+| `latency_regression` | Slower |
+| `repeated_query` | Repeated query |
+| `slow_dependency` | Waiting on another service |
+
+## A limit or an address
+
+```json
+{
+  "text": "Slow product page: Response time above 300 ms\n...",
+  "url": "https://vittas.example.com/routes/1a70d9ef270290f9?project=shop&environment=production&measure=p95",
+  "event": "firing",
+  "test": false,
+  "project": { "slug": "shop", "name": "Shop" },
+  "rule": {
+    "name": "Slow product page",
+    "route": "GET /products/:id",
+    "condition": {
+      "metric": "p95",
+      "threshold": 300,
+      "windowMinutes": 15,
+      "environment": "production",
+      "routeId": "1a70d9ef270290f9"
+    }
+  },
+  "incident": { "start": 1798875720000, "end": null, "peak": 605 },
+  "deploys": [
+    {
+      "id": "01a2ae5b-ad4d-71a5-b06e-6f2da6919a08",
+      "service": "orders-api",
+      "environment": "production",
+      "version": "v2.14.0",
+      "previousVersion": "v2.13.2",
+      "ts": 1798874700000,
+      "message": "Show stock on the product page",
+      "author": "Dana"
+    }
+  ],
+  "errors": [],
+  "traffic": {
+    "series": [
+      { "ts": 1798875660000, "value": 271 },
+      { "ts": 1798875720000, "value": 605 }
+    ],
+    "requests": 412,
+    "affected": 61,
+    "routes": [
+      {
+        "id": "1a70d9ef270290f9",
+        "name": "GET /products/:id",
+        "service": "orders-api",
+        "requests": 412,
+        "affected": 61,
+        "value": 605
+      }
+    ]
+  }
+}
+```
 
 <Field name="incident" type="object">
   `start` and `end`, and `peak`, the worst value so far. `end` is `null` while it fires.
 </Field>
 
 <Field name="deploys" type="object[]">
-  Deploys shortly before the value went above the limit.
-
-  <Accordion title="Fields of a deploy">
-    <Field name="id" type="string">
-      The ID of the deploy in Vittas.
-    </Field>
-
-    <Field name="service" type="string">
-      The service that was deployed.
-    </Field>
-
-    <Field name="environment" type="string">
-      Such as `production`.
-    </Field>
-
-    <Field name="version" type="string">
-      The new version.
-    </Field>
-
-    <Field name="previousVersion" type="string | null">
-      The version that ran before it.
-    </Field>
-
-    <Field name="ts" type="number">
-      When it happened.
-    </Field>
-
-    <Field name="message" type="string | null">
-      What changed, when your CI [reports it](/docs/sdks/versions).
-    </Field>
-
-    <Field name="author" type="string | null">
-      Who made the change, when your CI reports it.
-    </Field>
-  </Accordion>
+  Deploys shortly before the value went above the limit, with the [fields of a deploy](#fields-of-a-deploy).
 </Field>
 
 <Field name="errors" type="object[]">
-  For `newError`, every new error. For `errorRate`, the errors behind the failed requests. The most frequent comes first, and there are at most 50. `text` still says how many there are.
+  Only for `errorRate`, and empty otherwise. The errors behind the failed requests, the most frequent first.
 
   <Accordion title="Fields of an error">
     <Field name="fingerprint" type="string">
@@ -177,14 +292,6 @@ Every point in time is in milliseconds since 1970.
 
     <Field name="title" type="string">
       The type and message without the parts that change.
-    </Field>
-
-    <Field name="type" type="string">
-      Such as `TypeError`.
-    </Field>
-
-    <Field name="message" type="string">
-      The message of the latest one.
     </Field>
 
     <Field name="service, version, environment" type="string">
@@ -197,14 +304,6 @@ Every point in time is in milliseconds since 1970.
 
     <Field name="count" type="number">
       How many times it happened.
-    </Field>
-
-    <Field name="stack" type="object[]">
-      The lines of its stack trace that are in your own code, starting where it failed. Each has `fn`, `file`, `line` and `inApp`, which is always `true` here.
-    </Field>
-
-    <Field name="suspectDeploy" type="object | null">
-      The deploy that came right before it, when there is one.
     </Field>
   </Accordion>
 </Field>
@@ -249,6 +348,40 @@ Every point in time is in milliseconds since 1970.
   </Accordion>
 </Field>
 
+### Fields of a deploy
+
+<Field name="id" type="string">
+  The ID of the deploy in Vittas.
+</Field>
+
+<Field name="service" type="string">
+  The service that was deployed.
+</Field>
+
+<Field name="environment" type="string">
+  Such as `production`.
+</Field>
+
+<Field name="version" type="string">
+  The new version.
+</Field>
+
+<Field name="previousVersion" type="string | null">
+  The version that ran before it.
+</Field>
+
+<Field name="ts" type="number">
+  When it happened.
+</Field>
+
+<Field name="message" type="string | null">
+  What changed, when your CI [reports it](/docs/sdks/versions).
+</Field>
+
+<Field name="author" type="string | null">
+  Who made the change, when your CI reports it.
+</Field>
+
 ## A monthly limit
 
 This comes from the [limit of an organization](/docs/manage/usage#set-a-monthly-limit).
@@ -278,6 +411,10 @@ This comes from the [limit of an organization](/docs/manage/usage#set-a-monthly-
 
 ## When your server doesn't answer
 
-Vittas tries again after 10 seconds, then doubles the wait up to 5 minutes, for 30 tries over more than 2 hours. Every try has the same body and the same `webhook-id`. A message that things are back to normal waits until the first message has arrived or failed for good.
+Vittas tries again after 10 seconds, then doubles the wait up to 5 minutes, for 30 tries over more than 2 hours. Every try has the same body and the same `webhook-id`.
+
+A status of 400, 413, 415 or 422 says that the message itself is wrong, so Vittas doesn't send it again.
+
+Messages of one rule about one project or address arrive in the order things happened. A newer one waits until the one before it has arrived or failed for good.
 
 In rare cases a message arrives twice, such as when the server of Vittas loses power while it waits for your answer. That is what `webhook-id` is for.

@@ -3,7 +3,7 @@ title: "Connect Claude, ChatGPT and other assistants"
 description: "Let Claude, ChatGPT, Claude Code, Codex, Cursor and other MCP apps read your projects in Vittas, choose what they can see, and disconnect them."
 ---
 
-Connect your AI assistant to Vittas and ask it why your backend broke. It reads your issues, traces, logs, metrics and deploys through the Model Context Protocol (MCP), and can compare them with the code you have open. It can't change anything.
+Connect your AI assistant to Vittas and ask it why your backend broke. It reads your issues, traces, logs, metrics, deploys, alerts and uptime through the Model Context Protocol (MCP), and can compare them with the code you have open. It can't change anything.
 
 ## What you need
 
@@ -66,6 +66,7 @@ Menus in these apps move, so follow the guide of the app when a step looks diffe
 
 ## Questions to try
 
+- Is anything wrong right now, and did anyone get an alert about it?
 - What got worse after the last deploy, and which change could have caused it?
 - Why does `POST /orders` fail? Show me the evidence.
 - Which errors on staging are not in production yet?
@@ -76,7 +77,7 @@ The last one works best in an assistant that has your code open, such as Claude 
 
 ## What it can read
 
-Issues with their evidence, routes, requests, traces, logs, metrics and deploys. The [MCP tools](/docs/reference/mcp-tools) page lists every tool. It can't read webhook addresses, API keys or settings.
+Issues with their evidence, routes, requests, traces, logs, metrics, deploys, alerts and uptime. The [MCP tools](/docs/reference/mcp-tools) page lists every tool. It can't read webhook addresses, API keys or settings.
 
 <Warning>
   What the assistant reads goes to the company behind it. That includes logs, which hold whatever your app wrote. Connect only organizations for which that is fine.

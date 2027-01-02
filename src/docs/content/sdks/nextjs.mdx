@@ -169,7 +169,7 @@ GET /orders/[id]       request   28.0 ms   200
 | Server actions, from Next.js 15.1 | A step with the name of the function. A form that is sent without JavaScript shows `server action` |
 | `getServerSideProps`, `getStaticProps` | A step each |
 | `generateMetadata` | A step when it takes 1 ms or longer |
-| Work in `after()` | Under the page or handler that asked for it. An error there is in the log of that request, which itself went well |
+| Work in `after()` | Under the page or handler that asked for it. An error there fails that step, and not the request, which itself went well |
 | Queries and outgoing requests | A step under whatever called them |
 
 - `redirect()` and `notFound()` are answers, not errors.

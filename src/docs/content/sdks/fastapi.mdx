@@ -147,7 +147,7 @@ POST /orders         request  1.7 ms    422
 | Checking the parameters and the body | A step such as `NewOrder (body)`, when it takes 1 ms or longer or rejects the request |
 | Endpoints | A step with the name of the function |
 | Services that an endpoint gets from `Depends()` | A step for each method, such as `OrderService.create` |
-| `BackgroundTasks` | A step in the request that started them, also after the answer was sent |
+| `BackgroundTasks` | A step in the request that started them, also when it starts up to 5 seconds after the answer was sent |
 | Waiting for a thread | `wait for a thread`. Functions without `async` share 40 threads, and a slow one lets all others wait |
 | Making the answer | `write response`, when it takes 1 ms or longer |
 | Queries and outgoing requests | A step under whatever called them |
@@ -161,7 +161,7 @@ When the input is wrong, the step says which fields and which rules they broke, 
 | Messages of a WebSocket | A trace for every message that arrives |
 | [Celery](https://docs.celeryq.dev) | A trace for every task. It continues the trace of the request that sent it |
 | Strawberry and Graphene | Every operation is its own route, such as `QUERY Feed`, with a step for each resolver that you wrote |
-| `asyncio.create_task`, threads and executors | A step in the request that started them |
+| `asyncio.create_task`, threads and executors | The same |
 
 ## Show your services
 

@@ -229,6 +229,10 @@ When Zod, Valibot, Joi, Yup or `express-openapi-validator` rejects a request, th
 
 For this, the error of the validator has to reach Express. Pass it to `next(error)` or throw it. A function that catches it and answers by itself shows as the one that rejected the request, without the fields.
 
+## Errors that show your own code
+
+If you build your app into one file, turn on source maps and put the `.map` files next to the `.js` files on your server. An error then shows the file, line and function that you wrote, and stays the same issue after the next deploy. [Each bundler has its own flag](/docs/observe/errors#better-stack-traces). Without a bundler you need nothing.
+
 ## Good to know
 
 - **An error that becomes a 404 is not a failure.** What an error means is known once your error handler has answered.

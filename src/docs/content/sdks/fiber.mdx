@@ -210,7 +210,7 @@ proxy.WithClient(vittasfiber.TraceClient(&fasthttp.Client{}))
 
 - With `SkipUnmatchedRoutes`, Fiber answers unknown routes before any function runs, so they are not seen.
 - Binding of a query, form or address counts for the handler.
-- The time of a streamed answer ends when the handler returns.
+- The time of a streamed answer ends when the handler returns, unless it is one that [stays open](/docs/observe/requests#answers-that-stay-open), such as server-sent events.
 - The functions of a route that you add after the first request have no steps. The request itself is measured.
 - When the first thing you register is `app.Use("*", ...)`, that function has no step. With `app.Use(...)` it has one.
 - `app.Config()` gives your `Views` and `StructValidator` inside a type of the SDK. Code that needs your own type has to keep it in a variable.

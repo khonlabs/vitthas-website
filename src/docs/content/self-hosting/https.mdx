@@ -68,14 +68,16 @@ Use this when nothing else on the server listens on ports 80 and 443. [Caddy](ht
 
 ## With the proxy you already have
 
-Nginx, Traefik or any other reverse proxy works when it does three things:
+Nginx, Traefik or any other reverse proxy works when it does these things:
 
 - Sends one domain to `web` on container port 3000, and the other to `ingest` on container port 4318
 - Passes the original `Host` header through
-- Overwrites `X-Forwarded-For` with the address of the visitor. Vittas uses it to limit how often one address can try to sign in or sign up
+- Puts the address of the visitor at the end of `X-Forwarded-For`, or replaces the header with it. Caddy and Traefik do this by themselves. Vittas uses the last address in it to limit how often someone can try to sign in or sign up
 - Allows request bodies of 16 MB on the domain of `ingest`
 
 Then set both addresses in `.env` as above and run `docker compose up -d`.
+
+Vittas only reads `X-Forwarded-For` when `PUBLIC_URL` starts with `https://` and the proxy connects from the same machine or a private network. With a CDN in front of your proxy, or a proxy with a public address, all visitors share the same few tries a minute.
 
 ### Keep the plain ports off the network
 

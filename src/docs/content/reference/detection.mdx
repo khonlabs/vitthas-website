@@ -11,15 +11,15 @@ Vittas looks at the last 24 hours again every minute. It looks at each [environm
 
 | Kind | Raised when all of this is true |
 | --- | --- |
-| Slower | It is 99.9% sure that the route got more than 20% slower after a deploy, and the time of the slowest 5% grew by at least 10 ms |
+| Slower | It is 99.9% sure that the route got more than 20% slower after a deploy, more than it goes up and down by itself and not only because the process is new. The time of the slowest 5% grew by more than 20% and 10 ms |
 | More failures | It is 99% sure that the failure rate grew by more than 1 point after a deploy, with at least 5 failures |
 | Repeated query | One step runs the same query 5 times or more, for more than 20 ms in total, in at least 3 requests |
-| Waiting on another service | For at least 2 minutes, half of the requests or more wait longer than the slow limit of the project, waiting takes more than half of the request, and the odds of this being chance are below 1 in 10,000 |
+| Waiting on another service | For at least 2 minutes, half of the requests or more wait longer than the slow limit of the project, waiting takes more than half of the request, and the odds of this being chance are below 1 in 10,000. All routes that wait for the same service are one issue |
 | Error | An error happens that isn't behind a 4xx answer. Grouped every 10 seconds |
 
 The slow limit is the one under [sampling](/docs/manage/sampling), 500 ms at the start.
 
-Only successful requests count for response times. A request whose caller left before the answer doesn't count either, because its time says how long the caller waited. The speed and queries of [health checks](/docs/manage/health-checks) are never an issue.
+Only successful requests count for response times. A request whose caller left before the answer doesn't count either, because its time says how long the caller waited. An answer that [stays open](/docs/observe/requests#answers-that-stay-open) is as slow as its beginning. The speed and queries of [health checks](/docs/manage/health-checks) are never an issue.
 
 ## What counts as a deploy
 
@@ -37,14 +37,39 @@ Vittas would rather miss a rollback than invent one. Without a report from your 
 
 1. Requests are split by the version they really ran on.
 2. The 2 hours before are compared with the 2 hours after, without the first 2 minutes. Routes with few requests look further, up to 24 hours, but never past another deploy to the same environment.
-3. The change has to come at the moment of the deploy. A route that was already slow before it, or that suddenly got slow long after it, is not the deploy's fault.
-4. When several services deploy to the same environment within 2 hours, the one whose own time or errors grew more is blamed.
+3. The change has to be larger than what the route does by itself. Vittas measures how much its speed went up and down in the 7 days before, and how much faster the new process still gets as it warms up.
+4. The change has to come at the moment of the deploy. A route that was already slow before it, or that suddenly got slow long after it, is not the deploy's fault.
+5. When several services deploy to the same environment within 2 hours, the one whose own time or errors grew more is blamed.
 
-Vittas watches a route that got worse for 7 more days, on the version that runs now. A fix or a rollback ends the issue by itself.
+Vittas watches a route that got worse for 7 more days, on the version that runs now. A fix or a rollback [ends the issue](#when-an-issue-ends).
 
 ### For errors
 
-The deploy that brought the version an error first happened on is the suspect, when the error came within 24 hours after it and the quiet time before the deploy was longer than the time from the deploy to the error. If the first requests on that version were fine, the deploy is cleared again.
+The deploy that brought the version an error first happened on is the suspect, when all of this is true:
+
+- The error came within 24 hours after it.
+- It came soon: the new version had at most 5% as many requests until then as the version before it had, on the routes with the error. After 1,000 requests without it, the error has to be among the first 50.
+- The first requests on the new version don't show that it was fine.
+
+On a new route, the first request to it has to come soon after the deploy instead. When your CI [reports the changed files](/docs/sdks/versions#report-a-deploy-from-your-ci) and one of them is in the stack trace, the error may come later. An error that your app handled is only blamed on a deploy that changed the code it came from.
+
+Without a suspect, the page says how long after the last deploy the error was first seen, and names no cause.
+
+### For repeated queries and slow services
+
+The same rule counts time instead of requests. After a day without the problem, it has to show within 72 minutes after the deploy, which is 5% of a day.
+
+## When an issue ends
+
+An issue is resolved by itself when this is true, and opens again when the problem comes back:
+
+| Kind | Resolved when |
+| --- | --- |
+| Slower | It is 95% sure that the route is less than 20% slower than before the deploy |
+| More failures | The failure rate isn't certainly higher any more, and it is 95% sure that less than half of the increase is left |
+| Repeated query | At least 20 requests with their steps came since without it, and that would be luck in less than 1 of 100 cases |
+| Waiting on another service | It ended half an hour ago, and at least 20 requests came since |
+| Error | Never by itself |
 
 ## How errors are grouped
 
@@ -54,26 +79,34 @@ By service, environment, type, message without the parts that change, and the fu
 
 ### Routes that got worse
 
-Tested on 30 simulated days of 3 systems that were not used to tune the rules, with 70 planted problems. A result counts only when the kind, the route and the deploy are all right.
+Tested on 30 simulated days of 3 systems that were not used to tune the rules, with 70 planted problems. Like real ones, these systems have routes that get slower and faster by themselves, machines that are busy for a while, and processes that are slow when they are new. A result counts only when the kind, the route and the deploy are all right.
 
 | Method | Found | False alarms |
 | --- | --- | --- |
-| Fixed limits | 70 of 70 | 32 |
-| Fixed limits, with at least 20 requests | 70 of 70 | 23 |
-| Vittas | 70 of 70 | 0 |
+| Fixed limits | 70 of 70 | 230 |
+| Fixed limits, with at least 20 requests | 70 of 70 | 179 |
+| Vittas | 70 of 70 | 13 |
+
+That is 0.4 false alarms a day for each system.
 
 ### Error grouping
 
-Tested on real errors from two apps that were not used to tune the rules, with 234 errors from 36 causes.
+Tested on 1,805 real errors with known causes, from apps in JavaScript, Go, Python, Java, PHP and .NET. The ones in JavaScript ran on both Node.js and Bun.
 
 | Method | Grouped pairs that belong together | Pairs that belong together and were grouped |
 | --- | --- | --- |
-| Type and exact message | 80.5% | 49.9% |
-| Exact stack trace | 88.6% | 20.2% |
-| Vittas | 94.4% | 87.7% |
+| Type and exact message | 60.6% | 60.9% |
+| Exact stack trace | 96.3% | 21.1% |
+| Vittas | 98.3% | 89.9% |
+
+The rules were improved with these apps, so expect less from an app that they have never seen. When each app was measured for the first time, the two numbers were 94.4% and 87.7% in JavaScript, and between 80.1% and 95.0%, and 84.2% and 96.3%, in the other languages.
+
+### The deploy behind an error
+
+At most 5% of the errors that no deploy brought get one as their likely cause.
 
 <Note>
-  The people who make Vittas planted these problems themselves, and simulated traffic is steadier than real traffic. No false alarm in 30 days means that they are rare, not that they never happen.
+  The people who make Vittas planted these problems themselves, and chose how uneven the simulated systems are. Your app can have more false alarms, or fewer.
 </Note>
 
 ## What it can't find yet
@@ -82,13 +115,15 @@ Tested on real errors from two apps that were not used to tune the rules, with 2
 - Changes on routes with fewer than about 20 requests on each side of a deploy.
 - A deploy as the cause when its problem starts suddenly after many good requests, such as a connection pool that runs out. The issue is found, but names no deploy.
 - An outage of another service that lasts less than 2 minutes. Errors from it are still found.
-- The cause of an error that happened fewer than 5 times, when a deploy came shortly before it. The deploy stays the suspect even if it wasn't the cause.
+- The cause of an error that happened fewer than 5 times and came right after a deploy. The deploy stays the suspect even if it wasn't the cause.
+- That a deploy brought an error, a repeated query or a slow service, when it shows late. Examples are a rare error, and a deploy that follows minutes after another. The issue then names no cause.
 - Anything about deploys of apps that send no version and whose CI doesn't report them.
 - That another service is at fault, when it breaks in the first 2 minutes after your deploy, or before the route had about 40 good requests on the new version.
 
 ### Errors that are grouped wrong
 
 - Moving or renaming a function starts a new group.
-- The numbers above are for JavaScript. Tests prove that the right place is found in stack traces of Python, Go, PHP, Java and .NET, but nobody has measured how accurate their groups are.
-- Words that change but look ordinary, such as product names without quotes, can split one error into several.
-- Minified code has lost its function names. Run it with `node --enable-source-maps`.
+- Words that change but look ordinary, such as product names without quotes, split one error into several until Vittas has seen 5 different ones. Longer parts that change, such as a list of products, stay split.
+- Two mistakes in one function can become one error, when the message doesn't say what was missing. Examples are a nil pointer in Go and a null reference in .NET.
+- An error in Go has no stack of its own, so two causes that pass through the same function differ only by their message.
+- Minified JavaScript has lost its function names, so every deploy makes new groups. Build it with [source maps](/docs/observe/errors#better-stack-traces).

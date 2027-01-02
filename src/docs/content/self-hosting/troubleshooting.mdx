@@ -10,7 +10,7 @@ docker compose ps -a
 docker compose logs
 ```
 
-Every service must be up, except `migrate`, which ends with `Exited (0)`. The logs of `web`, `ingest` and `worker` have one JSON object per event.
+Every service must be up, except `migrate`, which ends with `Exited (0)`. The logs of `web`, `ingest` and `worker` have one JSON object per event. On a server that runs, `/api/health` of the web app [says what is wrong](/docs/self-hosting/installation#watch-it-from-outside).
 
 For an app that runs but sends nothing, see [SDK troubleshooting](/docs/sdks/troubleshooting).
 
@@ -18,6 +18,14 @@ For an app that runs but sends nothing, see [SDK troubleshooting](/docs/sdks/tro
 
 <Accordion title="Port is already allocated">
   Another program uses port 4319 or 4318. Set `WEB_PORT` or `INGEST_PORT` in `.env` to a free one, then run `docker compose up -d` again. An OpenTelemetry Collector on the same machine often uses 4318.
+</Accordion>
+
+<Accordion title="migrate didn't complete successfully">
+  A setting is wrong, or a database can't be prepared. `docker compose logs migrate` says why at its end, such as a wrong value in `.env`. Correct it and run `docker compose up -d` again.
+</Accordion>
+
+<Accordion title="web, ingest and worker stay at Created">
+  The machine was turned off while `migrate` still ran. Run `docker compose up -d` again.
 </Accordion>
 
 <Accordion title="The image can't be pulled">
@@ -30,6 +38,20 @@ For an app that runs but sends nothing, see [SDK troubleshooting](/docs/sdks/tro
 
 <Accordion title="Compose doesn't understand the file">
   Check `docker compose version`. You need 2.24.4 or later, also for the `!reset` and `!override` lines on the [HTTPS](/docs/self-hosting/https) page.
+</Accordion>
+
+## A red bar on every page
+
+<Accordion title="Nothing has been checked since">
+  The `worker` is down or can't do its work, so nobody looks for issues, alerts or uptime. `docker compose logs worker` says why, and `docker compose up -d` starts it again. When only some things haven't been checked, the bar names them, and the person who installed Vittas also reads the last error there.
+</Accordion>
+
+<Accordion title="New data fails to load">
+  The page you see is older than it looks. The web app or a database doesn't answer, so check `docker compose ps -a`. The page goes on by itself when it is back.
+</Accordion>
+
+<Accordion title="The disk is full, so nothing new is stored">
+  See [the disk fills up](#receiving-data) below.
 </Accordion>
 
 ## Signing in
@@ -67,21 +89,29 @@ For an app that runs but sends nothing, see [SDK troubleshooting](/docs/sdks/tro
 </Accordion>
 
 <Accordion title="ingest warns that it is full">
-  ClickHouse was down for long or can't keep up. Apps get a `503` and send again by themselves, but they don't hold on to their data forever. If this happens often while the database is healthy, raise `INGEST_MEMORY_MB` in `.env`.
+  ClickHouse was down for long or can't keep up. Apps get a `503` and send again by themselves, but they don't hold on to their data forever. When one project sends far more than the others, only that one is refused, and the line in the log has its ID. If this happens often while the database is healthy, raise `INGEST_MEMORY_MB` in `.env`.
 </Accordion>
 
 <Accordion title="The disk fills up">
   **Server settings > Storage** shows what takes the space and what is free, and changes [how long data is kept](/docs/self-hosting/storage). **Organization settings > Usage** shows which project it comes from. To store less without losing days, lower the [share of normal traces](/docs/manage/sampling) a project keeps.
 
-  A disk that is completely full can also keep ClickHouse from deleting, because it writes a little for that. Free some space first, for example with `docker image prune`, then lower the limit.
+  When something else on the machine fills the disk, Vittas [makes room by itself](/docs/self-hosting/storage#when-the-disk-gets-full). With less than 1 GB free, it stores nothing new, but the pages, the settings and deleting still work. Free some space, for example with `docker image prune`, and storing goes on by itself.
 </Accordion>
 
 ## Alerts and AI
 
 <Accordion title="An alert doesn't arrive">
-  The Alerts page shows the reason under the destinations of the rule. If it says that there is not enough data, there were too few requests in that time. See [how a rule is checked](/docs/alerts/rules#how-a-rule-is-checked).
+  The Alerts page shows the reason under the destinations of the rule. If it says that there is not enough data, there were no requests, or the value is above the limit with too few requests to be sure. See [how a limit is checked](/docs/alerts/rules#how-a-limit-is-checked).
 
   A webhook or mail server on the same machine needs `host.docker.internal` in its address instead of `localhost`.
+</Accordion>
+
+<Accordion title="A webhook or an uptime check says that a name leads nowhere">
+  Vittas asks the name servers of its container, so it doesn't know names that only your machine has. Give the name to `web` and `worker` with `extra_hosts` in `docker-compose.override.yml`, or use the IP address.
+</Accordion>
+
+<Accordion title="Nothing that Vittas sends gets out of the server">
+  If the server only reaches the internet through an HTTP proxy, let `web` and `worker` out directly. Vittas looks up names itself and connects to the address it found, so such a proxy only hears an IP address.
 </Accordion>
 
 <Accordion title="An AI assistant can't connect">

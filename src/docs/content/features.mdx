@@ -7,10 +7,10 @@ This page lists what Vittas does today, grouped by what you want to do. Every it
 
 ## Find the cause
 
-- [**Overview**](/docs/observe/overview): one sentence about how your backend is doing, four numbers compared with the period before, the open issues, and a map of your services.
-- [**Issues**](/docs/observe/issues): problems that Vittas found by itself, grouped by the deploy that probably caused them.
-- [**Errors**](/docs/observe/errors): the same error in different requests counts as one, with its stack trace, the routes and versions it happens on, and the last logs before it.
-- [**Requests**](/docs/observe/requests): how many there are, how many fail, how long they take and how much they transfer, for each route and between your services. Filter by anything, and compare versions, routes or environments.
+- [**Overview**](/docs/observe/overview): one sentence about how your backend is doing right now, four numbers compared with the period before, the open issues, and a map of your services.
+- [**Issues**](/docs/observe/issues): problems that Vittas found by itself, grouped by the deploy that probably caused them. Most are resolved by themselves when the problem ends.
+- [**Errors**](/docs/observe/errors): the same error in different requests counts as one, with what it did, its stack trace, the routes and versions it happens on, and the last logs before it.
+- [**Requests**](/docs/observe/requests): how many there are, how many fail, how long they take and how much they transfer, for each route and between your services. Background jobs have the same, apart from requests. Filter by anything, and compare versions, routes or environments.
 - [**Traces**](/docs/observe/traces): every step of one request on a timeline, with what went wrong at the top, its logs, what your code measured, and how the process was doing at that time.
 - [**Logs**](/docs/observe/logs): search what your apps wrote, and jump from a line to its request.
 - [**Metrics**](/docs/observe/metrics): memory, processor use, garbage collection, database connections, and any number your app counts, each on a card with its trend, with the requests behind the highest values.
@@ -20,7 +20,7 @@ This page lists what Vittas does today, grouped by what you want to do. Every it
 
 ## Hear about it
 
-- [**Alert rules**](/docs/alerts/rules): response time, failure rate, new errors or an address that is down, for one project or all of them, and for one environment. Six templates to start from, and a preview of how often a rule would have fired.
+- [**Alert rules**](/docs/alerts/rules): a message about each new issue, or when requests fail, get slow or an address is down, for one project or all of them, and for one environment. Six templates to start from, and a preview of what a rule would have told you.
 - [**Destinations**](/docs/alerts/destinations): add a webhook or email once, then pick it in any rule.
 - [**Webhooks**](/docs/alerts/webhooks): Slack, Discord, Google Chat or a server of your own. Failed messages are sent again.
 - [**Email**](/docs/alerts/email): for alerts, sign-up codes and forgotten passwords, through Resend, Nightmail, SendGrid, Mailgun, Postmark, Brevo, any SMTP server, or another HTTP API.
@@ -43,6 +43,7 @@ This page lists what Vittas does today, grouped by what you want to do. Every it
 - [**GraphQL**](/docs/sdks/services-and-jobs#graphql): every operation is a route with its own numbers.
 - [**Databases**](/docs/sdks/databases): PostgreSQL, MySQL and Redis, everything over JDBC, and the ORMs on top of them.
 - [**Logs**](/docs/sdks/logs): what your app writes with its usual logger, at the step that wrote it.
+- [**Source maps**](/docs/observe/errors#better-stack-traces): an error of a built JavaScript app shows the file, line and function that you wrote.
 - [**Versions**](/docs/sdks/versions): the SDK finds out which commit or build is running, so a deploy shows up by itself.
 - [**Privacy**](/docs/sdks/privacy): bodies, headers, query strings and values in SQL never leave your app.
 

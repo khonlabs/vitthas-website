@@ -13,10 +13,10 @@ Each deploy has a result:
 
 | Result | Meaning |
 | --- | --- |
-| Routes that got worse | Some routes got slower or fail more. Open the deploy to see which |
+| Failing 16% of requests, 9.8× slower | A route changed by this much. The worst comes first |
 | New error | An error happened for the first time after this deploy |
-| No impact found | There were enough requests, and nothing got worse |
-| Too few requests | Not enough data to say anything. This doesn't mean that all is well |
+| No impact found | There were enough requests, and nothing changed for certain |
+| Not clear yet | There were too few requests, or their times went up and down too much. This doesn't mean that all is well |
 
 Click a deploy to see it in a panel, or open its full page. When your project runs in several [environments](/docs/manage/environments), the list shows the deploys to the one that you chose at the top, and each says where it went, such as `orders-api v2.14.0 on staging`.
 
@@ -25,14 +25,14 @@ Click a deploy to see it in a panel, or open its full page. When your project ru
 <Screenshot
   name="deploy"
   height={920}
-  alt="The page of a deploy. Its headline says that POST /orders is failing 20% of requests. A table compares each route before and after, and GET /orders went from 59 ms to 327 ms"
-  caption="A deploy that made two routes worse, and left the others about the same"
+  alt="The page of a deploy. Its headline says that POST /orders is failing 22% of requests. A table compares each route before and after, and GET /orders went from 65 ms to 550 ms"
+  caption="A deploy that made two routes worse, and left two others about the same"
 />
 
 It answers three questions:
 
 1. **Which routes changed?** Each route has its response time and failure rate before and after, and a verdict.
-2. **Where did the time go?** The layer that grew the most, such as the database or your own code.
+2. **Where did the time go?** The layer of a typical request that grew the most, such as the database or your own code.
 3. **Which errors came with it?** Errors that started after this deploy.
 
 The chart shows the response time before and after, with a line at the moment of the deploy.
@@ -46,6 +46,7 @@ The chart shows the response time before and after, with a line at the moment of
 | 1.5× faster | They take less time |
 | About the same | No change that is certain and big enough to matter |
 | Too quiet to compare | Fewer than about 20 requests on one side |
+| Too uneven to compare | The times went up and down so much that nobody can say |
 
 ## How the comparison works
 
@@ -53,6 +54,7 @@ The chart shows the response time before and after, with a line at the moment of
 - It only looks at **the environment the deploy went to**, so a load test on staging doesn't change what you see for production.
 - It splits requests **by the version they really ran on**, so a slow rollout with both versions side by side is compared correctly.
 - It only counts **successful requests for response time**. Failed ones often end early, which would make a broken route look faster.
+- **What a route does anyway doesn't count.** Vittas knows from the 7 days before how much its speed goes up and down, and how much slower a new process is at first.
 - A route that was already slow before the deploy, or got slow long after it, is **not blamed on the deploy**.
 
 What it finds also becomes an [issue](/docs/observe/issues), so you don't have to open this page after every deploy. A fix or a rollback ends that issue by itself once the version that runs now is no longer worse. The exact limits are in [detection rules](/docs/reference/detection).
